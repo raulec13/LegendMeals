@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="icon-anchor.png?v=2">
 <title>Legend Foods</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 /* VOICE: a calm, capable training log. Plain words, no gimmicks.
    IDEA: the app icon. An anchor inside a three-part macro ring: steady habits, tracked precisely.
@@ -629,7 +629,8 @@ function authReturn(){if(!location.hash||location.hash.indexOf('access_token=')<
  if(h.get('error')){toast(h.get('error')==='access_denied'?'Google blocked access. In Google Cloud, add your Gmail as a test user or publish the app':'Google sign-in didn’t finish. Try again');return false}
  if(h.get('state')!==m.st){toast('Sign-in check failed. Try connecting again');return false}
  setMeta({tok:h.get('access_token'),exp:Date.now()+(+h.get('expires_in')||3600)*1000,on:true,st:null});return true}
-async function gfetch(url,opt={}){const r=await fetch(url,Object.assign({},opt,{headers:Object.assign({Authorization:'Bearer '+meta().tok},opt.headers||{})}));if(r.status===401){setMeta({tok:null,exp:0});throw new Error('auth')}if(!r.ok)throw new Error('http'+r.status);return r}
+async function reallyOnline(){if(!navigator.onLine)return false;try{const c=new AbortController(),t=setTimeout(()=>c.abort(),3500);const r=await fetch('https://www.googleapis.com/discovery/v1/apis?name=drive&preferred=true&fields=kind',{signal:c.signal,cache:'no-store'});clearTimeout(t);return r.ok}catch(e){return false}}
+async function gfetch(url,opt={}){const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),15000);opt=Object.assign({signal:ctl.signal},opt);const r=await fetch(url,Object.assign({},opt,{headers:Object.assign({Authorization:'Bearer '+meta().tok},opt.headers||{})}));clearTimeout(tm);if(r.status===401){setMeta({tok:null,exp:0});throw new Error('auth')}if(!r.ok)throw new Error('http'+r.status);return r}
 async function findFile(){const m=meta();if(m.fid)return m.fid;const q=encodeURIComponent(`name='${FNAME}' and trashed=false`);const r=await (await gfetch('https://www.googleapis.com/drive/v3/files?spaces=drive&fields=files(id)&q='+q)).json();const id=r.files&&r.files[0]?r.files[0].id:null;if(id)setMeta({fid:id});return id}
 async function driveSync(loud){if(syncing)return;if(!DRIVE_OK||!meta().on)return;if(!navigator.onLine){setCloud('off');return}if(!tokenOk()){setCloud('tap');return}
  syncing=true;setCloud('sync');let changed=0;
@@ -812,7 +813,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 const justAuthed=DRIVE_OK&&authReturn();
 for(let i=0;i<7;i++)evaluate(addDays(today(),-i));save();render();
 if(DRIVE_OK){$('#hCloud').addEventListener('click',()=>{if(tokenOk())driveSync(true);else driveAuth(true)});setCloud();
- if(justAuthed){driveSync(true)}else if(meta().on){if(tokenOk())driveSync(false);else if(meta().auto&&navigator.onLine)driveAuth(false)}
+ if(justAuthed){driveSync(true)}else if(meta().on){if(tokenOk())driveSync(false);else if(meta().auto)reallyOnline().then(ok=>{if(ok)driveAuth(false);else setCloud('off')})}
  addEventListener('online',()=>{setCloud();if(tokenOk())driveSync(false)});addEventListener('offline',()=>setCloud('off'));
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&meta().on){if(tokenOk())driveSync(false);else setCloud('tap')}});}
 try{if(location.protocol.startsWith('http')&&'serviceWorker' in navigator&&!/claude|anthropic/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
