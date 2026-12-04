@@ -642,7 +642,7 @@ function vDay(){const P=S.days[cur]||{shows:null,gym:null},T=P.times||{},c=cardi
  const n=+P.shows||0,gymOn=P.gym&&P.gym!=='rest';
  const cardTime=(k,l)=>c[k]||(k==='other'&&+c.mins>0)?`<div class="tgrid" style="margin-top:8px;align-items:end">${af[k]&&gymOn?`<div class="sm mut" style="padding-bottom:12px">${l}: right after the gym</div>`:tin(k,l+' starts',T[k]!==undefined?T[k]:T.cardio)}${gymOn?`<div class="chips"><button data-act="tafter" data-k="${k}" class="${af[k]?'on':''}">Right after gym</button></div>`:''}</div>`:'';
  $('#app').innerHTML=`<div class="stackv"><div class="datenav"><button data-act="day" data-d="-1" aria-label="Previous day">‹</button><h2>${cur===today()?'Your day':esc(pretty(cur))}</h2><button data-act="day" data-d="1" aria-label="Next day" ${cur>=today()?'disabled style="opacity:.3"':''}>›</button></div>
- <p class="sm mut" style="margin:-6px 0 0;text-align:center">Set it in the morning. Your targets, meal suggestions and timing advice all follow it.</p>
+ <p class="sm mut" style="margin:-6px 0 0;text-align:center">Set it in the morning. Your targets, meal suggestions and timing advice all follow it.</p>${(P.shows===null||P.gym===null)&&S.days[addDays(cur,-1)]&&S.days[addDays(cur,-1)].shows!=null?`<button class="ghost" data-act="copyday" style="width:100%">Same as yesterday</button>`:''}
  <div class="card stackv"><div><h3>Shows</h3><div class="chips wrap" style="margin-top:8px">${[[0,'Day off'],[1,'1 show'],[2,'2 shows'],[3,'3 shows'],[4,'4 shows']].map(([v,l])=>chip('pshows',v,l,P.shows===v)).join('')}</div>${n?`<div class="tgrid" style="margin-top:10px">${Array.from({length:n},(_,i)=>tin('show'+i,'Show '+(i+1)+' starts',(T.shows||[])[i])).join('')}</div>`:''}</div></div>
  <div class="card stackv"><div><h3>Resistance training</h3><p class="sm mut" style="margin:2px 0 0">Your split says ${GYM[sug].toLowerCase()} today.</p><div class="chips wrap" style="margin-top:8px">${Object.entries(GYM).map(([k,l])=>chip('pgym',k,l+(k===sug&&k!=='rest'?' ★':''),P.gym===k)).join('')}</div>${gymOn?`<div class="tgrid" style="margin-top:10px">${tin('gym','Gym starts',T.gym)}</div>`:''}</div></div>
  <div class="card stackv"><div><h3>Cardio</h3><p class="sm mut" style="margin:2px 0 0">Pick any that apply.</p><div class="chips wrap" style="margin-top:8px">${CARDIO.map(([id,l])=>chip('pcar',id,l,c[id])).join('')}</div>${cardTime('light5k','Light 5k')}${cardTime('hard5k','Hard 5k')}
@@ -664,6 +664,7 @@ app.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)re
  else if(a==='pshows'||a==='pgym'||a==='pcar'||a==='pint'){const P=S.days[cur]=S.days[cur]||{shows:null,gym:null};const c=P.cardio=cardioOf(P);delete P.run;if(a==='pshows')P.shows=+b.dataset.v;else if(a==='pgym')P.gym=b.dataset.v;else if(a==='pcar'){c[b.dataset.v]=!c[b.dataset.v];if(b.dataset.v==='hard5k'&&c.hard5k)c.light5k=false;if(b.dataset.v==='light5k'&&c.light5k)c.hard5k=false}else c.int=b.dataset.v;if(P.shows!==null&&P.gym!==null){award('plan:'+cur,10);evaluate(cur)}save();if(tab==='day')vDay();else vToday()}
  else if(a==='tafter'){const P=S.days[cur]=S.days[cur]||{shows:null,gym:null};const T=P.times=P.times||{};const af=T.afterK=T.afterK||{};af[b.dataset.k]=!af[b.dataset.k];delete T.after;save();vDay()}
  else if(a==='goday'){go('day')}
+ else if(a==='copyday'){const y=S.days[addDays(cur,-1)];if(!y)return;S.days[cur]=JSON.parse(JSON.stringify(y));award('plan:'+cur,10);evaluate(cur);save();vDay();toast('Copied yesterday’s plan')}
  else if(a==='gogoals'){go('plan')}
  else if(a==='fswap'){S.mseed=S.mseed||{};const k=cur+':f'+b.dataset.i;S.mseed[k]=(S.mseed[k]||0)+1;save();const el=$('#fplan');if(el)el.outerHTML=b.dataset.next?nextUpCard():fuelCard()}
  else if(a==='flog'){const sl=(fuelSlots(cur)||[]).filter(x=>!x.ev)[+b.dataset.i];if(!sl)return;const it=fuelFoods(sl,+b.dataset.i);for(const x of it)addEntry(x.f,x.m,sl.logAs,cur);toast('Logged '+sl.label.toLowerCase()+' · +'+it.length*10+' XP');render()}
@@ -719,6 +720,9 @@ $('#avFile').addEventListener('change',e=>{const file=e.target.files[0];if(!file
 $('#impFile').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;const n=importText(await file.text());toast(n?'Imported '+n+' foods':'Nothing imported. Check the format.');e.target.value='';render()});
 $('#bakFile').addEventListener('change',async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;try{const r=mergeIn(JSON.parse((await file.text()).replace(/^LF1:/,'')));render();toast(r)}catch(_){toast('That file isn’t Legend Foods data')}});
 
+let lastDay=today();
+function rollover(){const td=today();if(td!==lastDay){if(cur===lastDay)cur=td;lastDay=td;for(let i=0;i<3;i++)evaluate(addDays(td,-i));save();render()}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')rollover()});setInterval(rollover,60000);
 const justAuthed=DRIVE_OK&&authReturn();
 for(let i=0;i<7;i++)evaluate(addDays(today(),-i));save();render();
 if(DRIVE_OK){$('#hCloud').addEventListener('click',()=>{if(tokenOk())driveSync(true);else driveAuth(true)});setCloud();
