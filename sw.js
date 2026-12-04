@@ -1,6 +1,6 @@
 // Legend Foods offline worker: the app always opens from the copy saved on the phone,
 // then quietly checks for an update in the background when there is real internet.
-const C='legend-foods-v32',F=['./','./index.html','./manifest.webmanifest','./icon-anchor.png'];
+const C='legend-foods-v33',F=['./','./index.html','./manifest.webmanifest','./icon-anchor.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(F)));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))));self.clients.claim()});
 function update(req){const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),8000);
