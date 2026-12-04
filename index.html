@@ -432,7 +432,7 @@ async function sendSync(){S.lastSync=Date.now();save();const txt='LF1:'+JSON.str
  let copied=false;try{await navigator.clipboard.writeText(txt);copied=true}catch(e){}
  download(name,txt);showOut(txt,copied?'Copied! On your other device, open Me, then Or paste a sync code, and paste it.':'Copy this code and paste it on your other device.');if(copied)toast('Sync code copied')}
 /* ---- Google Drive sync ---- */
-const DEFAULT_CID='';
+const DEFAULT_CID='958094804886-stilfqcp9ookm9237t412rnh09fnsdm3.apps.googleusercontent.com';
 const DRIVE_OK=/github\.io$/.test(location.hostname)||/^localhost$|^127\./.test(location.hostname);
 const DMETA='lf-drive',FNAME='Legend Foods sync.json',SCOPE='https://www.googleapis.com/auth/drive.file';
 function meta(){let m={};try{m=JSON.parse(localStorage.getItem(DMETA))||{}}catch(e){}if(!m.cid&&DEFAULT_CID)m.cid=DEFAULT_CID;if(m.auto===undefined)m.auto=true;return m}
