@@ -821,7 +821,17 @@ if(DRIVE_OK){$('#hCloud').addEventListener('click',()=>{if(tokenOk())driveSync(t
  if(justAuthed){driveSync(true)}else if(meta().on){if(tokenOk())driveSync(false);else if(meta().auto)reallyOnline().then(ok=>{if(ok)driveAuth(false);else setCloud('off')})}
  addEventListener('online',()=>{setCloud();if(tokenOk())driveSync(false)});addEventListener('offline',()=>setCloud('off'));
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&meta().on){if(tokenOk())driveSync(false);else setCloud('tap')}});}
-try{if(location.protocol.startsWith('http')&&'serviceWorker' in navigator&&!/claude|anthropic/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+try{if(location.protocol.startsWith('http')&&'serviceWorker' in navigator&&!/claude|anthropic/.test(location.hostname)){
+ const SWC=navigator.serviceWorker;SWC.register('sw.js').catch(()=>{});let pending=false,reloading=false;const hadCtl=!!SWC.controller;
+ const busy=()=>{const a=document.activeElement;return(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))||!!document.querySelector('#layer .ov')};
+ const softReload=()=>{if(reloading)return;if(busy()){pending=true;return}reloading=true;toast('Updating Legend Foods…');setTimeout(()=>location.reload(),700)};
+ SWC.addEventListener('message',e=>{if(e.data&&e.data.type==='updated')softReload()});
+ SWC.addEventListener('controllerchange',()=>{if(hadCtl)softReload()});
+ const check=()=>{if(!navigator.onLine)return;SWC.getRegistration().then(r=>r&&r.update()).catch(()=>{});if(SWC.controller)SWC.controller.postMessage('check')};
+ addEventListener('online',check);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(pending)softReload();check()}});
+ document.addEventListener('focusout',()=>{if(pending)setTimeout(()=>{if(pending&&!busy()){pending=false;softReload()}},400)});
+ document.addEventListener('click',()=>{if(pending)setTimeout(()=>{if(pending&&!busy()){pending=false;softReload()}},400)});
+ setTimeout(check,3000);setInterval(check,20*60000)}}catch(e){}
 }
 </script>
 </body>
