@@ -144,7 +144,7 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const r0=n=>Math.round(n),r1=n=>Math.round(n*10)/10;
 const KEY='galleylog-v1';let mem=null;
 function load(){try{const r=localStorage.getItem(KEY);return r?JSON.parse(r):null}catch(e){return mem}}
-function save(){S.updated=Date.now();if(typeof schedSync==='function')schedSync();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){mem=JSON.parse(JSON.stringify(S))}}
+function save(){S.updated=Date.now();if(typeof hubPost==='function')hubPost();if(typeof schedSync==='function')schedSync();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){mem=JSON.parse(JSON.stringify(S))}}
 const DEF={profile:{name:'',avatar:'',sex:'m',age:28,unit:'imperial',kg:65.6,cm:175,activity:1.55,base:1.4,goal:'maintain',override:{on:false,kcal:2500,p:160,c:280,f:80}},foods:[],log:{},xp:{},manual:{},weights:[],recent:[],stats:{best:0,sos:0},setup:false,days:{},burn:{show:250,upush:180,upull:180,lpush:220,lpull:220,cali:100,ua:180,la:220,mob:80,ub:180,lb:220,sharms:110,run:250,steps:200,light5k:300,hard5k:380,cmod:8,charlie:500,agt:80,parade:90,step1k:''}};
 let S=Object.assign(JSON.parse(JSON.stringify(DEF)),load()||{});
 S.profile=Object.assign({},DEF.profile,S.profile);S.stats=Object.assign({},DEF.stats,S.stats);S.burn=Object.assign({},DEF.burn,S.burn);S.days=S.days||{};S.del=S.del||{};if(!S.favPool){S.favPool={};const P=S.pool||{},M={bp:['Breakfast'],bc:['Breakfast'],mp:['Lunch','Dinner'],mc:['Lunch','Dinner'],v:['Lunch','Dinner'],x:['Lunch','Dinner'],f:['Breakfast','Snack'],s:['Snack']};for(const g in P)for(const id of P[g]||[])S.favPool[id]=[...new Set([...(S.favPool[id]||[]),...(M[g]||[])])];}if(S.profile.override&&S.profile.override.on){S.profile.kmode='manual';S.profile.kman=+S.profile.override.kcal;S.profile.override.on=false}
@@ -260,7 +260,8 @@ const BADGES=[['first','First log','Log your first food',s=>s.meals>=1],['s3','T
 ['w4','Weigh-in regular','Log your weight 4 times',s=>s.w>=4],['lib','Food scout','Add 5 foods of your own',s=>s.lib>=5],['l10','Committed','Reach level 10',s=>s.lvl>=10],['l21','Elite','Reach level 21',s=>s.lvl>=21],['fav','Go-to meals','Star 3 favourite foods',s=>(S.fav||[]).length>=3]];
 
 /* state of UI */
-let tab=S.setup?'today':'plan',cur=today(),cat='all',q='',openFood=null,qty=1;
+const EMBED=(()=>{try{return window.parent!==window}catch(e){return true}})();const TABS=['today','day','add','lib','me','train'];
+let tab=S.setup?(TABS.includes(location.hash.slice(1))?location.hash.slice(1):'today'):'plan',cur=today(),cat='all',q='',openFood=null,qty=1;
 const mealNow=()=>{const h=new Date().getHours();return h<10?'Breakfast':h<15?'Lunch':h<21?'Dinner':'Snack'};let meal=mealNow();
 const MEALS=['Breakfast','Lunch','Dinner','Snack'];
 
@@ -603,7 +604,7 @@ function scanResults(items,note,url){let ml=meal;const o=sheet(`<div style="disp
  const draw=()=>{box.innerHTML=items.map((it,i)=>`<div class="srow"><input type="checkbox" data-i="${i}" ${on[i]?'checked':''} aria-label="Include"><div style="flex:1"><b>${esc(it.f.name)}</b>${it.isNew?' <span class="sm mut">(new)</span>':''}<div class="sm mut">${esc(it.f.serv)} · ${r0(it.f.kcal*it.m)} kcal · P ${r0(it.f.p*it.m)}${it.conf==='low'?' · unsure':''}</div></div><input class="qin" style="width:76px" type="number" step="0.25" min="0.25" inputmode="decimal" data-q="${i}" value="${it.m}" aria-label="Servings"></div>`).join('');const sel=items.filter((x,i)=>on[i]);o.querySelector('#stot').innerHTML=`Total: <b class="num">${r0(sel.reduce((a,x)=>a+x.f.kcal*x.m,0))} kcal</b> · P ${r0(sel.reduce((a,x)=>a+x.f.p*x.m,0))} · C ${r0(sel.reduce((a,x)=>a+x.f.c*x.m,0))} · F ${r0(sel.reduce((a,x)=>a+x.f.f*x.m,0))}`};draw();
  box.addEventListener('change',e=>{const i=e.target.dataset.i,q=e.target.dataset.q;if(i!==undefined){on[i]=e.target.checked;draw()}else if(q!==undefined){const v=parseFloat(e.target.value);if(v>0){items[q].m=v;draw()}}});
  o.querySelector('#slog').onclick=()=>{ml=o.querySelector('#sm').value;let n=0;items.forEach((it,i)=>{if(on[i]){addEntry(it.f,it.m,ml,cur);n++}});o.remove();award('scan:'+Date.now(),5,true);save();go('today');toast('Logged '+n+' item'+(n!==1?'s':'')+' from your photo')}}
-function installCard(){let sa=false;try{sa=navigator.standalone||matchMedia('(display-mode: standalone)').matches}catch(e){}if(sa||S.hideInstall)return'';const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+function installCard(){if(EMBED)return'';let sa=false;try{sa=navigator.standalone||matchMedia('(display-mode: standalone)').matches}catch(e){}if(sa||S.hideInstall)return'';const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
  return`<div class="card inst"><svg width="44" height="44" viewBox="0 0 44 44"><rect x="4" y="4" width="36" height="36" rx="10" fill="#10161d"/><path d="M22 13v18M13 22h18" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg><div style="flex:1"><b>Put Legend Foods on your home screen</b><div class="sm mut">${ios?'In Safari, tap Share (the square with an arrow), then Add to Home Screen.':'In your browser menu, choose Install app or Add to Home screen.'}</div></div><button class="x" data-act="hideinst" aria-label="Dismiss">×</button></div>`}
 function confetti(n){return;try{if(matchMedia('(prefers-reduced-motion: reduce)').matches)return}catch(e){}const c=$('#fx'),x=c.getContext('2d'),W=c.width=innerWidth,H=c.height=innerHeight,cols=['#ff4f8b','#ffd23f','#3a6bff','#22c55e','#ff9f1c'];const P=Array.from({length:n},()=>({x:W/2,y:H*.45,vx:(Math.random()-.5)*14,vy:-Math.random()*14-4,r:Math.random()*6+4,c:cols[Math.floor(Math.random()*5)],a:Math.random()*6}));let f=0;const step=()=>{x.clearRect(0,0,W,H);for(const p of P){p.x+=p.vx;p.y+=p.vy;p.vy+=.45;p.vx*=.99;p.a+=.2;x.save();x.translate(p.x,p.y);x.rotate(p.a);x.fillStyle=p.c;x.fillRect(-p.r/2,-p.r/4,p.r,p.r/2);x.restore()}if(++f<90)requestAnimationFrame(step);else x.clearRect(0,0,W,H)};step()}
 function mergeIn(j){if(!j||!j.log||!j.profile)throw new Error('bad');const del=Object.assign({},j.del||{},S.del||{});S.del=del;let add=0;
@@ -887,6 +888,14 @@ function tSave(id){const x=TX(id);if(!x)return;let w=parseFloat((document.getEle
 
 function render(){header();({today:vToday,day:vDay,add:vAdd,lib:vLib,plan:vPlan,me:vMe,train:vTrain})[tab]();}
 function go(t){tab=t;openFood=null;$('#app').innerHTML='';render();scrollTo(0,0)}
+/* RecFit HQ bridge: when Legend Foods runs inside the hub, the hub keeps a synced copy of this data */
+var hubT=null;
+function hubSum(){const d=today(),T=targets(d),t=totals(d),td=typeof trainDayFor==='function'?trainDayFor(d):null;return{kcal:r0(t.kcal),kT:T.kcal,p:r0(t.p),pT:T.p,n:t.n,train:td?TDAYS[td]:'Rest day',trainDone:(S.train.log||[]).filter(e=>e.d===d&&!(S.del||{})[e.id]).length}}
+function hubPost(now){if(window.parent===window||!S.train)return;clearTimeout(hubT);hubT=setTimeout(()=>{try{parent.postMessage({type:'lf-state',state:JSON.parse(JSON.stringify(S)),sum:hubSum()},'*')}catch(e){}},now?0:1500)}
+if(EMBED){addEventListener('message',e=>{const m=e.data||{};if(e.source!==parent)return;
+ if(m.type==='lf-tab'&&TABS.includes(m.tab)){if(S.setup)go(m.tab)}
+ else if(m.type==='lf-load'&&m.state){try{if((m.state.updated||0)!==(S.updated||0)){const was=S.setup;mergeIn(m.state);if(!was&&S.setup)tab='today';render()}}catch(x){}hubPost(true)}});
+ try{parent.postMessage({type:'lf-ready',sum:hubSum()},'*')}catch(e){}}
 
 $('#hAv').addEventListener('click',()=>go('me'));
 $('#app').addEventListener('focusout',e=>{if(tab==='day'&&e.target.id==='cmins'){setTimeout(()=>{const y=scrollY;vDay();scrollTo(0,y)},50)}});
