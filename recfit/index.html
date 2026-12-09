@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>RecFit</title>
+<meta name="description" content="RecFit: tasks, daily routine, content ideas, money goals and trainer path. Works offline.">
+<meta name="theme-color" content="#111111">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="RecFit">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#111;--ink:#f2f2f2;--red:#d1352e;--card:#1c1c1c;--tile:#222;--mute:#a6a6a6;--line:#333;--disp:Anton,"Avenir Next Condensed","Arial Narrow",Impact,sans-serif}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.55 Inter,-apple-system,system-ui,sans-serif;overflow-x:clip;padding-bottom:env(safe-area-inset-bottom,0px)}
+[hidden]{display:none!important}
+.wrap{max-width:1100px;margin:0 auto;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.top{position:sticky;top:0;z-index:10;background:var(--bg);padding-top:env(safe-area-inset-top,0px)}
+.top .wrap{display:flex;align-items:center;gap:10px;min-height:60px}
+.logo{display:flex;align-items:center;gap:.45em;font:400 26px/1 var(--disp);font-weight:800;letter-spacing:.01em;text-decoration:none;color:var(--ink)}
+.logo i{width:.62em;height:.62em;border-radius:50%;background:var(--red);flex:none}
+.logo em{font-style:normal;color:var(--red)}
+.sp{flex:1}
+.iconbtn{width:44px;height:44px;border-radius:12px;border:0;background:transparent;color:var(--ink);display:grid;place-items:center;cursor:pointer}
+.off{font-size:12px;font-weight:600;color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:3px 10px}
+h1,h2,h3{margin:0;line-height:1.05}
+h1{font:400 clamp(32px,8vw,48px)/1.02 var(--disp);font-weight:800;text-transform:uppercase}
+h2{font:400 clamp(28px,6vw,38px)/1.05 var(--disp);font-weight:800;text-transform:uppercase}
+h3{font-size:18px;font-weight:700;margin-bottom:8px}
+main{padding-block:10px 40px}
+.card{background:var(--card);border-radius:20px;padding:18px}
+.date{color:var(--mute);margin:8px 0 16px}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.kpi b{display:block;font:400 30px/1 var(--disp);font-weight:800}
+.kpi span{font-size:13px;color:var(--mute);display:block;margin-top:4px;line-height:1.25}
+.kpi.hot b{color:var(--red)}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:18px}
+.app{display:flex;flex-direction:column;align-items:flex-start;gap:9px;padding:14px;border-radius:20px;background:var(--tile);color:var(--ink);text-decoration:none;min-height:122px}
+.app:active{transform:scale(.97)}
+.ico{width:46px;height:46px;border-radius:14px;background:var(--ink);color:var(--bg);display:grid;place-items:center;flex:none}
+.app.red .ico{background:var(--red);color:#fff}
+.app b{font-size:15px;font-weight:700;line-height:1.2}
+.app small{font-size:13px;color:var(--mute);line-height:1.25;margin-top:-5px}
+.sechead{display:flex;align-items:center;gap:14px;margin:6px 0 14px}
+.sechead .ico{width:52px;height:52px;border-radius:16px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.lead{color:var(--mute);margin:0 0 16px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+button,.btn{font:600 15px Inter,-apple-system,sans-serif;min-height:44px;padding:0 18px;border-radius:999px;border:0;background:var(--red);color:#fff;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:8px}
+button.ghost,.btn.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
+input,select,textarea{font:16px Inter,-apple-system,sans-serif;padding:11px 13px;border:1.5px solid var(--line);border-radius:12px;background:var(--tile);color:var(--ink);width:100%}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--red)}
+label{font-size:14px;font-weight:600;display:block;margin-bottom:5px}
+.check{display:flex;gap:12px;align-items:flex-start;padding:13px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.check:last-child{border-bottom:0}
+.check input{width:22px;height:22px;flex:none;margin-top:1px;accent-color:var(--red)}
+.check small{display:block;color:var(--mute);font-size:14px}
+.check.done b{text-decoration:line-through;opacity:.55}
+.note{font-size:14px;color:var(--mute)}
+.bar{height:10px;border-radius:5px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;background:var(--red);border-radius:5px}
+.tag{display:inline-block;font-size:13px;padding:3px 10px;border-radius:999px;background:var(--line);font-weight:500}
+.big{font:400 36px/1 var(--disp);font-weight:800}
+.list{list-style:none;padding:0;margin:0}.list li{padding:13px 0;border-bottom:1px solid var(--line)}.list li:last-child{border-bottom:0}
+.todo{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:start;padding:12px 0;border-bottom:1px solid var(--line)}
+.todo:last-child{border-bottom:0}.todo input{width:22px;height:22px;margin-top:1px;accent-color:var(--red)}
+.todo.done .tt{text-decoration:line-through;opacity:.5}.todo .meta{font-size:13px;color:var(--mute);display:flex;gap:8px;flex-wrap:wrap;margin-top:3px}
+.todo .late{color:var(--red);font-weight:600}.todo .x{background:transparent;color:var(--mute);min-height:32px;padding:0 8px;font-size:22px;line-height:1}
+.ghead{font:400 17px/1 var(--disp);font-weight:800;text-transform:uppercase;letter-spacing:.02em;margin:18px 0 2px;color:var(--mute)}.ghead:first-child{margin-top:4px}
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:20}
+.drawer{position:fixed;top:0;bottom:0;right:0;width:min(320px,86vw);background:var(--bg);z-index:21;padding:calc(env(safe-area-inset-top,0px) + 14px) calc(env(safe-area-inset-right,0px) + 16px) calc(env(safe-area-inset-bottom,0px) + 16px) 16px;overflow-y:auto}
+.drawer a{display:flex;align-items:center;gap:12px;padding:8px;border-radius:14px;text-decoration:none;color:var(--ink);font-weight:600}
+.drawer a[aria-current=page]{background:var(--card)}
+.drawer .ico{width:36px;height:36px;border-radius:11px}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 20px);transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:999px;font-weight:600;font-size:14px;z-index:30}
+@media(max-width:760px){.grid2{grid-template-columns:minmax(0,1fr)}.grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.app{padding:12px;min-height:112px}.ico{width:40px;height:40px;border-radius:12px}}
+@media(max-width:370px){.app small{display:none}.app{min-height:92px}}
+</style>
+</head>
+<body>
+<div id="app">
+<header class="top"><div class="wrap">
+  <button class="iconbtn" id="back" aria-label="Back to home" hidden><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+  <a class="logo" href="#home" aria-label="RecFit home"><i></i><span>REC<em>FIT</em></span></a>
+  <span class="sp"></span>
+  <span class="off" id="net" hidden>Offline</span>
+  <button class="iconbtn" id="menubtn" aria-label="Open menu"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+</div></header>
+<div class="scrim" id="scrim" hidden></div>
+<nav class="drawer" id="drawer" hidden aria-label="Menu">
+  <div class="row" style="justify-content:space-between;margin-bottom:10px"><span class="logo" style="font-size:22px"><i></i><span>REC<em>FIT</em></span></span><button class="iconbtn" id="closebtn" aria-label="Close menu">✕</button></div>
+  <div id="drawerlist"></div>
+  <div class="card" style="margin-top:18px">
+    <h3>Backup</h3>
+    <p class="note" style="margin:0 0 10px">Everything is saved on this phone. Save a backup now and then, or to move to a new phone.</p>
+    <div class="row"><button class="ghost" id="exp">Save backup</button><label class="btn ghost" style="margin:0">Restore<input type="file" id="imp" accept="application/json,.json" hidden></label></div>
+  </div>
+</nav>
+
+<main><div class="wrap">
+
+<section data-v="home">
+  <div class="card">
+    <h1 id="hello">Good morning, Raúl</h1>
+    <p class="date" id="todayline"></p>
+    <div class="kpis">
+      <div class="kpi hot"><b id="k-today">0</b><span>Tasks due today</span></div>
+      <div class="kpi"><b id="k-run">0/8</b><span>Run of show</span></div>
+      <div class="kpi"><b id="k-pt">0/11</b><span>Trainer path</span></div>
+    </div>
+  </div>
+  <div class="grid" id="apps"></div>
+</section>
+
+<section data-v="today" hidden>
+  <div class="grid2">
+    <div class="card"><h3>Run of show</h3><p class="note" style="margin:0">Your daily workflow. Resets each morning.</p><div class="bar" style="margin:12px 0 4px"><i id="runbar" style="width:0"></i></div><div id="runlist"></div></div>
+    <div class="card" style="align-self:start"><div class="row" style="justify-content:space-between;align-items:baseline"><h3 style="margin:0">To-do today</h3><a href="#todo" class="note" style="color:var(--red);font-weight:600">All tasks</a></div><div id="todo-today" style="margin-top:6px"></div></div>
+  </div>
+</section>
+
+<section data-v="todo" hidden>
+  <div class="grid2">
+    <div class="card" style="align-self:start">
+      <form id="todo-form">
+        <label for="todo-text">New task</label>
+        <input id="todo-text" placeholder="Email the cruise line about a fitness slot" autocomplete="off">
+        <div class="row" style="margin-top:10px">
+          <div style="flex:1 1 9em"><label for="todo-due">Due</label><input id="todo-due" type="date"></div>
+          <div style="flex:1 1 9em"><label for="todo-cat">Area</label><select id="todo-cat"><option>Personal</option><option>Money</option><option>Coaching</option><option>Lifting</option><option>Performing</option><option>Content</option></select></div>
+        </div>
+        <div class="row" style="margin-top:12px"><button type="submit">Add task</button><button type="button" class="ghost" id="todo-nodate">No due date</button></div>
+      </form>
+    </div>
+    <div class="card"><div id="todo-list"></div></div>
+  </div>
+</section>
+
+<section data-v="ideas" hidden>
+  <div class="grid2">
+    <div class="card" style="align-self:start">
+      <form id="idea-form">
+        <label for="idea-text">New idea</label>
+        <textarea id="idea-text" rows="2" placeholder="Hook, angle or format"></textarea>
+        <div class="row" style="margin-top:10px"><select id="idea-pillar" style="width:auto;flex:1"><option>Training</option><option>Performer life</option><option>Voice + body</option><option>Coaching tips</option><option>Personal</option></select><button type="submit">Save idea</button></div>
+      </form>
+    </div>
+    <div class="card"><h3>Idea bank <span class="note" id="idea-count"></span></h3><ul class="list" id="idea-list"></ul></div>
+  </div>
+</section>
+
+<section data-v="money" hidden>
+  <div class="card">
+    <h3>Savings goal</h3>
+    <div class="row" style="align-items:end">
+      <div style="flex:1 1 8em"><label for="m-goal">Goal ($)</label><input id="m-goal" inputmode="decimal" placeholder="10000"></div>
+      <div style="flex:1 1 8em"><label for="m-saved">Saved ($)</label><input id="m-saved" inputmode="decimal" placeholder="2500"></div>
+    </div>
+    <p style="margin:18px 0 8px"><span class="big" id="m-pct">0%</span> <span class="note" id="m-left"></span></p>
+    <div class="bar"><i id="m-bar" style="width:0"></i></div>
+    <h3 style="margin-top:22px">This month</h3>
+    <div class="row">
+      <div style="flex:1 1 8em"><label for="m-in">Income ($)</label><input id="m-in" inputmode="decimal"></div>
+      <div style="flex:1 1 8em"><label for="m-out">Spending ($)</label><input id="m-out" inputmode="decimal"></div>
+    </div>
+    <p class="note" id="m-net" style="margin:10px 0 0"></p>
+  </div>
+</section>
+
+<section data-v="trainer" hidden>
+  <p class="lead">You're NASM-certified. Next steps to a paying coaching business, in order.</p>
+  <div class="card"><b id="pt-count"></b><div class="bar" style="margin:10px 0 4px"><i id="pt-bar" style="width:0"></i></div><div id="ptlist"></div></div>
+</section>
+
+<section data-v="news" hidden>
+  <p class="lead">Saved 9 December 2026. Open the live hub for the latest.</p>
+  <div class="card"><ul class="list" id="newslist"></ul></div>
+</section>
+
+</div></main>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+{
+const HUB="https://claude.ai/artifact/945KeKFzcYZALcEoh5TEro";
+const I={today:'<rect x="4" y="5" width="16" height="16" rx="3"/><path d="M8 3v4M16 3v4M4 10h16M9 15l2 2 4-4"/>',
+todo:'<path d="M9 6h11M9 12h11M9 18h11"/><path d="M3.5 6l1.5 1.5L7.5 5M3.5 12l1.5 1.5L7.5 11"/><circle cx="5" cy="18" r="1.4"/>',
+fuel:'<path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M17 21V3c-2 1-3 4-3 8h3"/>',
+live:'<path d="M3 12h4l2-5 4 10 2-5h6"/>',
+money:'<circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .9-3 2s1.3 1.6 3 2 3 .9 3 2-1.3 2-3 2c-1.4 0-2.6-.6-3-1.6M12 6v2M12 16v2"/>',
+ideas:'<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',
+news:'<path d="M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2M8 9h5M8 13h5M8 16h3"/>',
+trainer:'<circle cx="12" cy="9" r="5"/><path d="M9 13.5L8 21l4-2 4 2-1-7.5"/>',
+home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>'};
+const svg=(k,n=24)=>`<svg width="${n}" height="${n}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${I[k]}</svg>`;
+/* [key, label, sub, red, external link] */
+const VIEWS=[["today","Today","Run of show",1],["todo","To-do","Your tasks",1],["fuel","Fuel","Food log + lifts",1,"../"],["live","Live hub","Garmin, Instagram, AI",0,HUB],["ideas","Content","Idea bank",0],["money","Money","Savings goal",0],["trainer","Trainer path","Next steps",1],["news","Fitness news","Saved stories",0]];
+const RUN=[["brief","Read the morning brief","Check energy and calendar before planning"],["move","Train or move","Lift, or a recovery walk if battery is low"],["fuel","Log your food","Hit your protein before dinner"],["create","Create one piece of content","Film, write or edit from your idea bank"],["coach","One step on the trainer path","Study, outreach or a client touchpoint"],["money","Two-minute money check","Spending, savings goal, any invoices"],["voice","Voice and craft","Warm-ups, rehearsal or audition prep"],["reflect","Wind down","Note one win; aim for bed on time"]];
+const PT=[["cpr","Keep CPR/AED current","Required for NASM renewal and most gyms. American Heart Association or Red Cross courses count."],["insure","Get liability insurance","Professional liability cover protects you once you train anyone, in a gym, online or on a ship."],["recert","Map your recertification","NASM-CPT renews every two years with 2.0 approved CEUs, 0.1 of them from CPR/AED. Check your date in the NASM portal."],["niche","Define your niche offer","Performers who lift: strength and physique for the stage without losing mobility or voice."],["spec","Add a specialization","Corrective Exercise (CES) fits mobility-first performers; PES or CNC also earn CEUs."],["hours","Get coaching reps","Floor hours at a gym, a ship's fitness team, or 3 free trial clients for skill and testimonials."],["system","Build your coaching system","Intake form, assessment, program template, check-in routine and a way to take payment."],["price","Set packages and prices","Research local and online rates, then set 2 or 3 tiers: in-person, online monthly, stage-prep block."],["first5","Land your first 5 paying clients","Instagram, cast and crew networks, referrals. Ask each for a review after 4 weeks."],["business","Set up the business side","Separate account for coaching income, track expenses, set aside tax money. Ask a tax pro about structure."],["scale","Scale","Group programs, a digital program for performers, or workshops for theatre schools and cruise lines."]];
+const NEWS=[["ACSM's top fitness trend for 2027 is wearable technology","Mobile exercise apps came second, and balance, flow and core strength third."],["Traditional strength training holds a top-five spot for 2027","Also listed: older adults, weight management, group classes, data-driven training, mental health and influencer-led programs."],["New resistance training guidelines put consistency over perfection","ACSM's March 2026 position stand: any lifting helps, aim for all major muscle groups twice a week, adherence beats rigid programs."],["Influencer-led fitness is now an industry trend","ACSM lists influencer and ambassador programs in its 2027 top ten."],["NASM recertification rules","Every two years: 2.0 CEUs including CPR/AED, uploaded to the recertification portal."]];
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad=n=>String(n).padStart(2,"0");const ymd=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+let TODAY=ymd(new Date());
+const KEY="recfit-v1";
+let D={todos:[],ideas:[],pt:{},money:{},run:{date:"",checks:{}}};
+try{D=Object.assign(D,JSON.parse(localStorage.getItem(KEY)||"{}"));}catch(e){}
+const save=()=>{D.updated=Date.now();try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){toast("Couldn't save. Storage is full.")}};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+function toast(t){const e=$("toast");e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,2200);}
+
+/* shell */
+$("apps").innerHTML=VIEWS.map(([k,l,d,r,href])=>`<a class="app${r?" red":""}" href="${href?esc(href):"#"+k}"${href&&href.startsWith("http")?' target="_blank" rel="noopener"':""}><span class="ico">${svg(k==="live"?"live":k)}</span><b>${l}</b><small id="s-${k}">${d}</small></a>`).join("");
+$("drawerlist").innerHTML=`<a href="#home" data-k="home"><span class="ico">${svg("home",20)}</span>Home</a>`+VIEWS.map(([k,l,,,href])=>`<a href="${href?esc(href):"#"+k}" data-k="${k}"${href&&href.startsWith("http")?' target="_blank" rel="noopener"':""}><span class="ico">${svg(k,20)}</span>${l}</a>`).join("");
+VIEWS.filter(v=>!v[4]).forEach(([k,l,,r])=>{const s=document.querySelector(`section[data-v="${k}"]`);s.insertAdjacentHTML("afterbegin",`<div class="sechead"><span class="ico" style="${r?"background:var(--red);color:#fff":""}">${svg(k)}</span><h2>${l}</h2></div>`);});
+const setStat=(k,t)=>{const e=$("s-"+k);if(e)e.textContent=t;};
+function menu(o){$("drawer").hidden=$("scrim").hidden=!o;}
+$("menubtn").onclick=()=>menu(true);$("closebtn").onclick=$("scrim").onclick=()=>menu(false);
+$("back").onclick=()=>{location.hash="#home"};
+function show(){const h=(location.hash||"#home").slice(1);const k=VIEWS.some(v=>v[0]===h&&!v[4])?h:"home";
+  document.querySelectorAll("section[data-v]").forEach(s=>s.hidden=s.dataset.v!==k);
+  document.querySelectorAll("#drawerlist a").forEach(a=>a.dataset.k===k?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"));
+  $("back").hidden=k==="home";menu(false);scrollTo(0,0);}
+addEventListener("hashchange",show);
+function net(){$("net").hidden=navigator.onLine;setStat("live",navigator.onLine?"Garmin, Instagram, AI":"Needs internet");setStat("fuel","Food log + lifts");}
+addEventListener("online",net);addEventListener("offline",net);
+
+/* run of show */
+function renderRun(){if(D.run.date!==TODAY)D.run={date:TODAY,checks:{}};const c=D.run.checks;
+  $("runlist").innerHTML=RUN.map(([k,t,d])=>`<label class="check${c[k]?" done":""}"><input type="checkbox" data-run="${k}"${c[k]?" checked":""}><span><b>${t}</b><small>${d}</small></span></label>`).join("");
+  const n=RUN.filter(r=>c[r[0]]).length;$("runbar").style.width=(n/RUN.length*100)+"%";$("k-run").textContent=n+"/"+RUN.length;setStat("today",n+" of "+RUN.length+" done");}
+/* trainer path */
+function renderPT(){$("ptlist").innerHTML=PT.map(([k,t,d],i)=>`<label class="check${D.pt[k]?" done":""}"><input type="checkbox" data-pt="${k}"${D.pt[k]?" checked":""}><span><b>${i+1}. ${t}</b><small>${d}</small></span></label>`).join("");
+  const n=PT.filter(r=>D.pt[r[0]]).length;$("pt-count").textContent=n+" of "+PT.length+" steps done";$("pt-bar").style.width=(n/PT.length*100)+"%";$("k-pt").textContent=n+"/"+PT.length;setStat("trainer",n+" of "+PT.length+" steps");}
+/* to-do */
+const dLabel=d=>{if(!d)return"";const t=new Date(d+"T12:00"),diff=Math.round((t-new Date(TODAY+"T12:00"))/864e5);return diff===0?"Today":diff===1?"Tomorrow":diff===-1?"Yesterday":t.toLocaleDateString(undefined,{weekday:diff>0&&diff<7?"short":undefined,month:"short",day:"numeric"});};
+function todoRow(t){const late=t.due&&t.due<TODAY&&!t.done;return `<div class="todo${t.done?" done":""}"><input type="checkbox" data-todo="${esc(t.id)}"${t.done?" checked":""} aria-label="Done"><div><div class="tt">${esc(t.text)}</div><div class="meta"><span class="tag">${esc(t.cat||"Personal")}</span>${t.due?`<span class="${late?"late":""}">${late?"Overdue · ":""}${esc(dLabel(t.due))}</span>`:""}</div></div><button class="x" data-todel="${esc(t.id)}" aria-label="Delete task">×</button></div>`;}
+function renderTodos(){const open=D.todos.filter(t=>!t.done),done=D.todos.filter(t=>t.done).sort((a,b)=>(b.doneAt||0)-(a.doneAt||0));const by=(a,b)=>(a.due||"9")<(b.due||"9")?-1:(a.due||"9")>(b.due||"9")?1:(a.at||0)-(b.at||0);
+  const g=[["Overdue",open.filter(t=>t.due&&t.due<TODAY)],["Today",open.filter(t=>t.due===TODAY)],["Coming up",open.filter(t=>t.due&&t.due>TODAY)],["Anytime",open.filter(t=>!t.due)]];
+  let h=g.filter(x=>x[1].length).map(([n,l])=>`<div class="ghead">${n}</div>`+l.sort(by).map(todoRow).join("")).join("");
+  if(!open.length)h=`<p class="note" style="margin:0">All clear. Add a task to get started.</p>`;
+  if(done.length)h+=`<details style="margin-top:14px"><summary class="note" style="cursor:pointer">Done (${done.length})</summary>${done.slice(0,40).map(todoRow).join("")}</details>`;
+  $("todo-list").innerHTML=h;
+  const td=open.filter(t=>t.due&&t.due<=TODAY).sort(by);$("todo-today").innerHTML=td.length?td.map(todoRow).join(""):`<p class="note" style="margin:6px 0 0">Nothing due today.</p>`;
+  const nt=open.filter(t=>t.due===TODAY).length,od=open.filter(t=>t.due&&t.due<TODAY).length;$("k-today").textContent=nt+od;
+  setStat("todo",open.length?`${open.length} open${nt?` · ${nt} today`:""}${od?` · ${od} late`:""}`:"All clear");}
+let noDate=false;
+$("todo-nodate").onclick=()=>{noDate=!noDate;$("todo-due").disabled=noDate;$("todo-nodate").textContent=noDate?"Set a due date":"No due date";};
+$("todo-form").addEventListener("submit",e=>{e.preventDefault();const text=$("todo-text").value.trim();if(!text)return;
+  D.todos.push({id:uid(),text,cat:$("todo-cat").value,due:noDate?"":($("todo-due").value||""),done:false,at:Date.now()});save();renderTodos();$("todo-text").value="";toast("Task added");});
+/* ideas */
+function renderIdeas(){$("idea-count").textContent=D.ideas.length?`(${D.ideas.length})`:"";const open=D.ideas.filter(i=>i.status!=="Posted").length;setStat("ideas",D.ideas.length?`${open} to make`:"Idea bank");
+  $("idea-list").innerHTML=D.ideas.length?D.ideas.slice().sort((a,b)=>(b.at||0)-(a.at||0)).map(i=>`<li><div>${esc(i.text)}</div><div class="row" style="margin-top:8px"><span class="tag">${esc(i.pillar)}</span><select data-idea="${esc(i.id)}" style="width:auto;padding:6px 10px;font-size:14px">${["Idea","Filmed","Posted"].map(s=>`<option${s===i.status?" selected":""}>${s}</option>`).join("")}</select><button class="ghost" data-ideadel="${esc(i.id)}" style="min-height:36px;font-size:14px;padding:0 12px">Delete</button></div></li>`).join(""):`<li class="note">No ideas saved yet.</li>`;}
+$("idea-form").addEventListener("submit",e=>{e.preventDefault();const t=$("idea-text").value.trim();if(!t)return;D.ideas.push({id:uid(),text:t,pillar:$("idea-pillar").value,status:"Idea",at:Date.now()});save();renderIdeas();$("idea-text").value="";toast("Idea saved");});
+/* money */
+const num=v=>parseFloat(String(v??"").replace(/[^0-9.\-]/g,""))||0;
+function renderMoney(){const m=D.money;["goal","saved","in","out"].forEach(k=>{const el=$("m-"+k);if(document.activeElement!==el)el.value=m[k]||"";});
+  const g=num(m.goal),s=num(m.saved),i=num(m.in),o=num(m.out),p=g?Math.min(100,s/g*100):0;
+  $("m-pct").textContent=Math.round(p)+"%";$("m-bar").style.width=p+"%";$("m-left").textContent=g?`$${Math.max(0,g-s).toLocaleString()} to go`:"Set a goal to start";
+  $("m-net").textContent=(i||o)?`Net this month: ${i-o>=0?"+":"−"}$${Math.abs(i-o).toLocaleString()}${i?` · savings rate ${Math.round((i-o)/i*100)}%`:""}`:"";setStat("money",g?Math.round(p)+"% of goal":"Savings goal");}
+["goal","saved","in","out"].forEach(k=>$("m-"+k).addEventListener("input",e=>{D.money[k]=e.target.value;save();renderMoney();}));
+$("newslist").innerHTML=NEWS.map(([t,d])=>`<li><b>${esc(t)}</b><div class="note" style="margin-top:4px">${esc(d)}</div></li>`).join("");
+
+/* one listener for every checkbox, select and delete */
+document.addEventListener("change",e=>{const d=e.target.dataset||{};
+  if(d.run){D.run.checks[d.run]=e.target.checked;save();renderRun();}
+  else if(d.pt){D.pt[d.pt]=e.target.checked;save();renderPT();}
+  else if(d.todo){const t=D.todos.find(x=>x.id===d.todo);if(t){t.done=e.target.checked;t.doneAt=t.done?Date.now():0;save();renderTodos();}}
+  else if(d.idea){const t=D.ideas.find(x=>x.id===d.idea);if(t){t.status=e.target.value;save();renderIdeas();}}});
+document.addEventListener("click",e=>{const d=e.target.dataset||{};
+  if(d.todel){D.todos=D.todos.filter(t=>t.id!==d.todel);save();renderTodos();}
+  if(d.ideadel){D.ideas=D.ideas.filter(t=>t.id!==d.ideadel);save();renderIdeas();}});
+
+/* backup */
+$("exp").onclick=()=>{const blob=new Blob([JSON.stringify(D,null,1)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=`RecFit backup ${TODAY}.json`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);};
+$("imp").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text());if(!j||!Array.isArray(j.todos))throw 0;D=Object.assign({todos:[],ideas:[],pt:{},money:{},run:{date:"",checks:{}}},j);save();renderAll();toast("Backup restored");menu(false);}catch(x){toast("That file isn't a RecFit backup");}e.target.value="";};
+
+function renderAll(){TODAY=ymd(new Date());const h=new Date().getHours();
+  $("hello").textContent=(h<12?"Good morning":h<18?"Good afternoon":"Good evening")+", Raúl";
+  $("todayline").textContent=new Date().toLocaleDateString(undefined,{weekday:"long",month:"long",day:"numeric"});
+  if(!$("todo-due").value||$("todo-due").value<TODAY)$("todo-due").value=TODAY;
+  renderRun();renderPT();renderTodos();renderIdeas();renderMoney();net();}
+renderAll();show();
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")renderAll();});
+
+/* offline: the app is saved on the phone and opens without internet */
+if("serviceWorker" in navigator&&location.protocol==="https:"){navigator.serviceWorker.register("sw.js").catch(()=>{});
+  navigator.serviceWorker.addEventListener("message",e=>{if(e.data&&e.data.type==="updated")toast("RecFit updated. Reopen to see what's new.");});}
+}
+</script>
+</body>
+</html>
