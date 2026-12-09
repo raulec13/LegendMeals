@@ -42,6 +42,11 @@ body{font:16px/1.55 Inter,-apple-system,system-ui,sans-serif;overflow-x:clip;pad
 .bbrow.now .bbtrack i{background:var(--red)}.bbrow b{text-align:right;font-variant-numeric:tabular-nums}
 .stamp{font-size:13px;color:var(--mute);margin:10px 2px 0}
 table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;padding:9px 6px;border-bottom:1px solid var(--line)}th{font-size:13px;color:var(--mute);font-weight:600}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.unavail{background:var(--card);border-radius:20px;padding:22px 18px;text-align:center;margin-bottom:16px}
+.unavail b{display:block;font:400 24px/1.1 var(--disp);font-weight:800;text-transform:uppercase;margin-bottom:6px}
+.unavail button{margin-top:12px}
+.liveonly.locked>:not(.unavail):not(.sechead){display:none}
+.ai{white-space:pre-wrap;font-size:15.5px;line-height:1.6}
 .off{font-size:12px;font-weight:600;color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:3px 10px}
 h1,h2,h3{margin:0;line-height:1.05}
 h1{font:400 clamp(32px,8vw,48px)/1.02 var(--disp);font-weight:800;text-transform:uppercase}
@@ -103,7 +108,7 @@ label{font-size:14px;font-weight:600;display:block;margin-bottom:5px}
   <a class="logo" href="#home" aria-label="RecFit home"><i></i><span>REC<em>FIT</em></span></a>
   <span class="sp"></span>
   <span class="off" id="net" hidden>Offline</span>
-  <a class="btn livebtn" id="livetop" hidden><i></i>Live</a>
+  <button class="btn livebtn" id="livetop" hidden aria-label="Refresh live data"><i></i>Live</button>
   <button class="iconbtn" id="menubtn" aria-label="Open menu"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
 </div></header>
 <div class="scrim" id="scrim" hidden></div>
@@ -135,9 +140,9 @@ label{font-size:14px;font-weight:600;display:block;margin-bottom:5px}
     </div>
     <p class="stamp" id="stamp" hidden></p>
   </div>
-  <div class="liveband" id="liveband" hidden>
-    <div><b>You're online</b><div class="note">Garmin, Instagram, Optimize and AI suggestions are ready in the live hub.</div></div>
-    <div class="row"><a class="btn" id="liveopen">Open live hub</a><label class="switch"><input type="checkbox" id="liveauto">Open it automatically on wifi</label></div>
+  <div class="liveband" id="liveband">
+    <div><b id="lb-title">Checking connection…</b><div class="note" id="lb-sub"></div></div>
+    <button class="ghost" id="lb-btn" hidden>Refresh</button>
   </div>
   <div class="grid" id="apps"></div>
 </section>
@@ -145,8 +150,8 @@ label{font-size:14px;font-weight:600;display:block;margin-bottom:5px}
 <section data-v="today" hidden>
   <div class="grid2">
     <div class="card"><h3>Run of show</h3><p class="note" style="margin:0">Your daily workflow. Resets each morning.</p><div class="bar" style="margin:12px 0 4px"><i id="runbar" style="width:0"></i></div><div id="runlist"></div></div>
-    <div style="display:grid;gap:16px;align-self:start"><div class="card"><div class="row" style="justify-content:space-between;align-items:baseline"><h3 style="margin:0">To-do today</h3><a href="#todo" class="note" style="color:var(--red);font-weight:600">All tasks</a></div><div id="todo-today" style="margin-top:6px"></div></div>
-    <div class="card"><h3>On the calendar today</h3><ul class="list" id="cal"><li class="note">Synced from the live hub when you're online.</li></ul></div></div>
+    <div style="display:grid;gap:16px;align-self:start"><div class="card liveonly" id="briefcard"><h3>Morning brief</h3><div class="ai" id="ai-brief"><span class="note">Your brief arrives with the next sync.</span></div><p class="stamp" id="ai-brief-at"></p></div><div class="card"><div class="row" style="justify-content:space-between;align-items:baseline"><h3 style="margin:0">To-do today</h3><a href="#todo" class="note" style="color:var(--red);font-weight:600">All tasks</a></div><div id="todo-today" style="margin-top:6px"></div></div>
+    <div class="card liveonly"><h3>On the calendar today</h3><ul class="list" id="cal"><li class="note">Synced from the live hub when you're online.</li></ul></div></div>
   </div>
 </section>
 
@@ -167,14 +172,14 @@ label{font-size:14px;font-weight:600;display:block;margin-bottom:5px}
   </div>
 </section>
 
-<section data-v="grow" hidden>
+<section data-v="grow" class="liveonly" hidden>
   <div class="grid2">
     <div class="card"><h3 style="margin:0">Today's verdict</h3><p class="big" id="g-verdict" style="margin:12px 0 4px">No Garmin data yet</p><p class="note" id="g-why" style="margin:0 0 10px">Open the live hub once on wifi, then sync.</p><div id="g-signals"></div><p class="stamp" id="g-stamp"></p></div>
-    <div class="card" style="align-self:start"><h3>Optimize plan</h3><p class="note" style="margin:0 0 12px">AI plans need the live hub. Your verdict and signals here work offline.</p><a class="btn" data-live="1">Get my plan in the live hub</a></div>
+    <div class="card" style="align-self:start"><h3>Optimize plan</h3><p class="note" style="margin:0 0 10px">Muscle growth plan from today's Garmin numbers, written by Claude.</p><div class="ai" id="ai-plan"><span class="note">Your plan arrives with the next sync.</span></div></div>
   </div>
 </section>
 
-<section data-v="body" hidden>
+<section data-v="body" class="liveonly" hidden>
   <div class="grid2">
     <div class="card"><h3>Last night</h3><div class="kpis" id="b-sleep"><p class="note">No Garmin data yet.</p></div></div>
     <div class="card"><h3>Energy, last 7 days</h3><p class="note" style="margin:0 0 8px">Body battery, low to high</p><div id="b-bb"></div></div>
@@ -182,10 +187,15 @@ label{font-size:14px;font-weight:600;display:block;margin-bottom:5px}
   <div class="card" style="margin-top:16px"><h3>Recent activities</h3><div style="overflow-x:auto"><table><thead><tr><th>When</th><th>Type</th><th class="n">Min</th><th class="n">km</th><th class="n">HR</th></tr></thead><tbody id="b-acts"><tr><td colspan="5" class="note">No activities synced yet.</td></tr></tbody></table></div><p class="stamp" id="b-stamp"></p></div>
 </section>
 
-<section data-v="insta" hidden>
+<section data-v="insta" class="liveonly" hidden>
   <p class="lead" id="i-lead">No Instagram data synced yet.</p>
   <div class="card" style="margin-bottom:16px"><div class="kpis" id="i-kpis"></div></div>
-  <div class="card"><h3>Latest posts</h3><div style="overflow-x:auto"><table><thead><tr><th>Post</th><th class="n">Likes</th><th class="n">Comm.</th></tr></thead><tbody id="i-posts"></tbody></table></div><p class="stamp" id="i-stamp"></p></div>
+  <div class="grid2"><div class="card"><h3>Latest posts</h3><div style="overflow-x:auto"><table><thead><tr><th>Post</th><th class="n">Likes</th><th class="n">Comm.</th></tr></thead><tbody id="i-posts"></tbody></table></div><p class="stamp" id="i-stamp"></p></div>
+  <div class="card" style="align-self:start"><h3>Advice</h3><div class="ai" id="ai-ig"><span class="note">Advice arrives with the next sync.</span></div></div></div>
+</section>
+
+<section data-v="do" class="liveonly" hidden>
+  <div class="card"><p class="note" style="margin:0 0 10px">Picked by Claude from your energy, calendar and goals.</p><div class="ai" id="ai-do"><span class="note">Today's ideas arrive with the next sync.</span></div><p class="stamp" id="ai-do-at"></p></div>
 </section>
 
 <section data-v="ideas" hidden>
@@ -247,10 +257,11 @@ trainer:'<circle cx="12" cy="9" r="5"/><path d="M9 13.5L8 21l4-2 4 2-1-7.5"/>',
 body:'<path d="M12 21s-7-4.4-9.2-9A5 5 0 0 1 12 6.5 5 5 0 0 1 21.2 12C19 16.6 12 21 12 21z"/><path d="M3 12h4l2-3 3 6 2-3h7"/>',
 grow:'<path d="M3 17l6-6 4 4 8-8M15 7h6v6"/>',
 insta:'<rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r=".6" fill="currentColor"/>',
+do:'<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
 home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>'};
 const svg=(k,n=24)=>`<svg width="${n}" height="${n}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${I[k]}</svg>`;
 /* [key, label, sub, red, external link] */
-const VIEWS=[["today","Today","Run of show",1],["todo","To-do","Your tasks",1],["fuel","Fuel","Food log + lifts",1,"../"],["grow","Optimize","Today's verdict",1],["body","Body","Sleep, energy",0],["insta","Instagram","Insights",0],["ideas","Content","Idea bank",0],["money","Money","Savings goal",0],["trainer","Trainer path","Next steps",1],["news","Fitness news","Saved stories",0],["live","Live hub","Garmin, Instagram, AI",1,HUB]];
+const VIEWS=[["today","Today","Run of show",1],["todo","To-do","Your tasks",1],["fuel","Fuel","Food log + lifts",1,"../"],["grow","Optimize","Today's verdict",1],["body","Body","Sleep, energy",0],["insta","Instagram","Insights",0],["ideas","Content","Idea bank",0],["money","Money","Savings goal",0],["do","Do today","Ideas for today",0],["trainer","Trainer path","Next steps",1],["news","Fitness news","Saved stories",0]];
 const RUN=[["brief","Read the morning brief","Check energy and calendar before planning"],["move","Train or move","Lift, or a recovery walk if battery is low"],["fuel","Log your food","Hit your protein before dinner"],["create","Create one piece of content","Film, write or edit from your idea bank"],["coach","One step on the trainer path","Study, outreach or a client touchpoint"],["money","Two-minute money check","Spending, savings goal, any invoices"],["voice","Voice and craft","Warm-ups, rehearsal or audition prep"],["reflect","Wind down","Note one win; aim for bed on time"]];
 const PT=[["cpr","Keep CPR/AED current","Required for NASM renewal and most gyms. American Heart Association or Red Cross courses count."],["insure","Get liability insurance","Professional liability cover protects you once you train anyone, in a gym, online or on a ship."],["recert","Map your recertification","NASM-CPT renews every two years with 2.0 approved CEUs, 0.1 of them from CPR/AED. Check your date in the NASM portal."],["niche","Define your niche offer","Performers who lift: strength and physique for the stage without losing mobility or voice."],["spec","Add a specialization","Corrective Exercise (CES) fits mobility-first performers; PES or CNC also earn CEUs."],["hours","Get coaching reps","Floor hours at a gym, a ship's fitness team, or 3 free trial clients for skill and testimonials."],["system","Build your coaching system","Intake form, assessment, program template, check-in routine and a way to take payment."],["price","Set packages and prices","Research local and online rates, then set 2 or 3 tiers: in-person, online monthly, stage-prep block."],["first5","Land your first 5 paying clients","Instagram, cast and crew networks, referrals. Ask each for a review after 4 weeks."],["business","Set up the business side","Separate account for coaching income, track expenses, set aside tax money. Ask a tax pro about structure."],["scale","Scale","Group programs, a digital program for performers, or workshops for theatre schools and cruise lines."]];
 const NEWS=[["ACSM's top fitness trend for 2027 is wearable technology","Mobile exercise apps came second, and balance, flow and core strength third."],["Traditional strength training holds a top-five spot for 2027","Also listed: older adults, weight management, group classes, data-driven training, mental health and influencer-led programs."],["New resistance training guidelines put consistency over perfection","ACSM's March 2026 position stand: any lifting helps, aim for all major muscle groups twice a week, adherence beats rigid programs."],["Influencer-led fitness is now an industry trend","ACSM lists influencer and ambassador programs in its 2027 top ten."],["NASM recertification rules","Every two years: 2.0 CEUs including CPR/AED, uploaded to the recertification portal."]];
@@ -282,15 +293,18 @@ addEventListener("hashchange",show);
 /* live hub: shown whenever there is real internet, hidden offline */
 let online=navigator.onLine;
 async function reallyOnline(){if(!navigator.onLine)return false;try{const c=new AbortController(),t=setTimeout(()=>c.abort(),3500);const r=await fetch("manifest.webmanifest?ping="+Date.now(),{cache:"no-store",signal:c.signal});clearTimeout(t);return r.ok;}catch(e){return false;}}
-let autoPref=false;try{autoPref=localStorage.getItem("recfit-liveauto")==="1"}catch(e){}
-$("liveauto").checked=autoPref;$("liveauto").onchange=e=>{autoPref=e.target.checked;try{localStorage.setItem("recfit-liveauto",autoPref?"1":"0")}catch(x){}toast(autoPref?"Live hub will open on wifi":"Live hub stays a tap away");};
-function paintNet(){$("net").hidden=online;$("livetop").hidden=!online;$("liveband").hidden=!online;setStat("live",online?"Tap for Garmin, Instagram, AI":"Needs wifi");setStat("fuel","Food log + lifts");}
-function goLive(){if(!online){toast("No connection. The live hub opens when you're back on wifi.");return;}location.href=HUB;}
-$("livetop").href=HUB;$("liveopen").href=HUB;
-document.addEventListener("click",e=>{const a=e.target.closest("[data-live],#livetop,#liveopen");if(!a)return;e.preventDefault();goLive();});
-async function net(first){online=await reallyOnline();paintNet();renderLive();if(online)pull(false);
-  if(first&&online&&autoPref){let done=false;try{done=sessionStorage.getItem("recfit-wentlive")==="1";sessionStorage.setItem("recfit-wentlive","1")}catch(x){}if(!done)location.href=HUB;}}
-addEventListener("online",()=>net());addEventListener("offline",()=>{online=false;paintNet();});
+function paintNet(){$("net").hidden=online;$("livetop").hidden=!online;
+  const last=dm().last;$("lb-title").textContent=online?"Live":"Offline";
+  $("lb-sub").textContent=online?(dm().on?(L?`Garmin, Instagram and your plan from ${ago(L.at)}.`:"Waiting for the first sync."):"Connect Google Drive in the menu to bring in Garmin, Instagram and your plan."):"Live features are unavailable without internet. Tasks, ideas, money and trainer path still work.";
+  $("lb-btn").hidden=!online;$("lb-btn").textContent=dm().on?"Refresh":"Connect";
+  document.querySelectorAll(".liveonly").forEach(sec=>{sec.classList.toggle("locked",!online&&!sec.dataset.peek);let u=sec.querySelector(":scope>.unavail");
+    if(!online&&!sec.dataset.peek){if(!u){const hd=sec.querySelector(":scope>.sechead");(hd||sec).insertAdjacentHTML(hd?"afterend":"afterbegin",`<div class="unavail"><b>Feature unavailable</b><span class="note">This needs wifi or data. It comes back on its own when you're connected.</span>${L?`<br><button class="ghost" data-peek="1">Show last saved copy</button>`:""}</div>`);}}else if(u)u.remove();});
+  ["grow","body","insta","do"].forEach(k=>{if(!online)setStat(k,"Unavailable offline");});setStat("fuel","Food log + lifts");}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-peek]");if(!b)return;const sec=b.closest(".liveonly");sec.dataset.peek="1";paintNet();});
+function liveAction(){if(!online){toast("Feature unavailable offline");return;}if(!dm().on){menu(true);toast("Connect Google Drive first");return;}pull(true);}
+$("livetop").onclick=liveAction;$("lb-btn").onclick=liveAction;
+async function net(first){online=await reallyOnline();paintNet();renderLive();if(online)pull(false);}
+addEventListener("online",()=>net());addEventListener("offline",()=>{online=false;document.querySelectorAll("[data-peek]").forEach(x=>delete x.dataset.peek);paintNet();});
 
 /* run of show */
 function renderRun(){if(D.run.date!==TODAY)D.run={date:TODAY,checks:{}};const c=D.run.checks;
@@ -345,7 +359,7 @@ $("imp").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const j=J
 /* ---------- live data kept from the hub ---------- */
 const LKEY="recfit-live";let L=null;try{L=JSON.parse(localStorage.getItem(LKEY)||"null")}catch(e){}
 const ago=t=>{if(!t)return"";const m=Math.round((Date.now()-t)/6e4);if(m<1)return"just now";if(m<60)return m+" min ago";const h=Math.round(m/60);if(h<24)return h+" h ago";return new Date(t).toLocaleDateString(undefined,{month:"short",day:"numeric"})+" at "+new Date(t).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});};
-function renderLive(){const g=L&&L.garmin,ins=L&&L.insta;const st=L?`Live data from ${ago(L.at)}${online?"":" · offline copy"}`:"";
+function renderLive(){const g=L&&L.garmin,ins=L&&L.insta;const st=L?`Live data from ${ago(L.at)}${online?"":" · last saved copy"}`:"";
   ["stamp","g-stamp","b-stamp","i-stamp"].forEach(id=>{const e=$(id);e.textContent=st;e.hidden=!L;});
   if(g){const k=g.kpis||{};$("k-sleep").textContent=k.sleep??"–";$("k-bb").textContent=k.bb??"–";
     const v=g.verdict;if(v){$("g-verdict").textContent=v.title;$("g-verdict").style.color=v.lvl==="r"?"var(--red)":v.lvl==="a"?"#f0a500":"#2fbf71";$("g-why").textContent=v.why;
@@ -356,6 +370,8 @@ function renderLive(){const g=L&&L.garmin,ins=L&&L.insta;const st=L?`Live data f
   if(ins){const u=ins.user||{};if(u.username){$("i-lead").textContent=`@${u.username} · ${Number(u.followers||0).toLocaleString()} followers · ${u.media} posts`;setStat("insta",`${Number(u.followers||0).toLocaleString()} followers`);}
     $("i-kpis").innerHTML=(ins.week||[]).filter(m=>m.v!=null).slice(0,6).map((m,i)=>`<div class="kpi${i===0?" hot":""}"><b>${esc(Number(m.v).toLocaleString())}</b><span>${esc(m.name)}, 7 days</span></div>`).join("")||`<p class="note">Insights weren't available in the last sync.</p>`;
     $("i-posts").innerHTML=(ins.posts||[]).map(x=>{const link=String(x.link||"").startsWith("https://")?x.link:"";const cap=esc(String(x.c||"Post").split("\n")[0].slice(0,64));return `<tr><td>${link?`<a href="${esc(link)}">${cap}</a>`:cap}<div class="note">${esc(x.at?new Date(x.at).toLocaleDateString(undefined,{month:"short",day:"numeric"}):"")}</div></td><td class="n">${esc(x.likes??"–")}</td><td class="n">${esc(x.comments??"–")}</td></tr>`}).join("")||`<tr><td colspan="3" class="note">No posts in the last sync.</td></tr>`;}
+  const ai=L&&L.ai;const put=(id,t)=>{if(t)$(id).textContent=t;};if(ai){put("ai-brief",ai.brief);put("ai-plan",ai.plan);put("ai-ig",ai.ig);put("ai-do",ai.doToday);
+    const when=ai.at?`Written ${ago(ai.at)}`:"";$("ai-brief-at").textContent=when;$("ai-do-at").textContent=when;if(ai.doToday)setStat("do","Fresh ideas ready");}
   if(L&&Array.isArray(L.cal)&&L.calDay===TODAY)$("cal").innerHTML=L.cal.length?L.cal.map(e=>`<li><b>${esc(e.t)}</b> <span class="note">${String(e.s).includes("T")?esc(new Date(e.s).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})):"All day"}</span></li>`).join(""):`<li class="note">Nothing on the calendar today.</li>`;}
 
 /* ---------- merge tasks, ideas, trainer steps and money with the hub ---------- */
@@ -391,7 +407,7 @@ function paintSync(msg){const m=dm();$("dconnect").textContent=m.on?"Reconnect G
 async function pull(loud){if(syncing||!online||!dm().on)return;if(!tokOk()){if(dm().auto!==false)driveAuth(false);paintSync("Google sign-in expired. Tap Reconnect.");return;}
   syncing=true;paintSync("Syncing…");
   try{const f=await findF(HUBF);if(f){const mt=Date.parse(f.modifiedTime);if(loud||mt>(dm().seen||0)){const j=parseJ(await (await gf(`https://www.googleapis.com/drive/v3/files/${f.id}?alt=media`)).text());
-      if(j&&j.v===1){L={at:j.at,garmin:j.garmin,insta:j.insta,cal:j.cal,calDay:j.calDay};try{localStorage.setItem(LKEY,JSON.stringify(L))}catch(e){}if(mergeIn(j.items)){save(true);}renderAll();}setDm({seen:mt});}}
+      if(j&&j.v===1){L={at:j.at,garmin:j.garmin,insta:j.insta,cal:j.cal,calDay:j.calDay,ai:j.ai};try{localStorage.setItem(LKEY,JSON.stringify(L))}catch(e){}if(mergeIn(j.items)){save(true);}renderAll();}setDm({seen:mt});}}
     await push();setDm({last:Date.now()});paintSync();if(loud)toast(f?"Synced with the live hub":"Synced. Open the live hub once so it can share your data.");}
   catch(e){paintSync(e.message==="auth"?"Google sign-in expired. Tap Reconnect.":"Sync hit a snag. It will try again when you're online.");}
   syncing=false;}
@@ -408,8 +424,8 @@ function renderAll(){TODAY=ymd(new Date());const h=new Date().getHours();
   $("hello").textContent=(h<12?"Good morning":h<18?"Good afternoon":"Good evening")+", Raúl";
   $("todayline").textContent=new Date().toLocaleDateString(undefined,{weekday:"long",month:"long",day:"numeric"});
   if(!$("todo-due").value||$("todo-due").value<TODAY)$("todo-due").value=TODAY;
-  renderRun();renderPT();renderTodos();renderIdeas();renderMoney();paintNet();renderLive();}
-authReturn();renderAll();show();paintSync();net(true);setInterval(()=>{if(document.visibilityState==="visible"&&online)pull(false);},6e5);
+  renderRun();renderPT();renderTodos();renderIdeas();renderMoney();renderLive();paintNet();}
+authReturn();renderAll();show();paintSync();net(true);setInterval(()=>{if(document.visibilityState==="visible"&&online)pull(false);},3e5);setInterval(()=>{if(document.visibilityState==="visible")net();},6e4);
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){renderAll();net();}});
 
 /* offline: the app is saved on the phone and opens without internet */
