@@ -13,7 +13,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
-<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 :root{color-scheme:dark;--bg:#111;--ink:#f2f2f2;--red:#d1352e;--card:#1c1c1c;--tile:#222;--mute:#a6a6a6;--line:#333;--disp:Anton,"Avenir Next Condensed","Arial Narrow",Impact,sans-serif}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
@@ -296,13 +296,13 @@ let online=navigator.onLine;
 async function reallyOnline(){if(!navigator.onLine)return false;try{const c=new AbortController(),t=setTimeout(()=>c.abort(),3500);const r=await fetch("manifest.webmanifest?ping="+Date.now(),{cache:"no-store",signal:c.signal});clearTimeout(t);return r.ok;}catch(e){return false;}}
 function paintNet(){$("net").hidden=online;$("livetop").hidden=!online;
   const last=dm().last;$("lb-title").textContent=online?"Live":"Offline";
-  $("lb-sub").textContent=online?(dm().on?(L?`Garmin, Instagram and your plan from ${ago(L.at)}.`:"Waiting for the first sync."):"Connect Google Drive in the menu to bring in Garmin, Instagram and your plan."):"Live features are unavailable without internet. Tasks, ideas, money and trainer path still work.";
+  $("lb-sub").textContent=online?(dm().on&&needAuth&&!tokOk()?"Tap Refresh to reconnect Google and pull your latest data.":dm().on?(L?`Garmin, Instagram and your plan from ${ago(L.at)}.`:"Waiting for the first sync."):"Connect Google Drive in the menu to bring in Garmin, Instagram and your plan."):"Live features are unavailable without internet. Tasks, ideas, money and trainer path still work.";
   $("lb-btn").hidden=!online;$("lb-btn").textContent=dm().on?"Refresh":"Connect";
   document.querySelectorAll(".liveonly").forEach(sec=>{sec.classList.toggle("locked",!online&&!sec.dataset.peek);let u=sec.querySelector(":scope>.unavail");
     if(!online&&!sec.dataset.peek){if(!u){const hd=sec.querySelector(":scope>.sechead");(hd||sec).insertAdjacentHTML(hd?"afterend":"afterbegin",`<div class="unavail"><b>Feature unavailable</b><span class="note">This needs wifi or data. It comes back on its own when you're connected.</span>${L?`<br><button class="ghost" data-peek="1">Show last saved copy</button>`:""}</div>`);}}else if(u)u.remove();});
   ["grow","body","insta","do"].forEach(k=>{if(!online)setStat(k,"Unavailable offline");});setStat("fuel","Food log + lifts");}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-peek]");if(!b)return;const sec=b.closest(".liveonly");sec.dataset.peek="1";paintNet();});
-function liveAction(){if(!online){toast("Feature unavailable offline");return;}if(!dm().on){menu(true);toast("Connect Google Drive first");return;}pull(true);}
+function liveAction(){if(!online){toast("Feature unavailable offline");return;}if(!dm().on){menu(true);toast("Connect Google Drive first");return;}if(!tokOk()){driveAuth(true);return;}pull(true);}
 $("livetop").onclick=liveAction;$("lb-btn").onclick=liveAction;
 async function net(first){online=await reallyOnline();paintNet();renderLive();if(online)pull(false);}
 addEventListener("online",()=>net());addEventListener("offline",()=>{online=false;document.querySelectorAll("[data-peek]").forEach(x=>delete x.dataset.peek);paintNet();});
@@ -402,10 +402,10 @@ function authReturn(){const h=location.hash;if(!h||(h.indexOf("access_token=")<0
 async function gf(url,opt={}){const c=new AbortController(),t=setTimeout(()=>c.abort(),15000);const r=await fetch(url,Object.assign({signal:c.signal},opt,{headers:Object.assign({Authorization:"Bearer "+dm().tok},opt.headers||{})}));clearTimeout(t);if(r.status===401){setDm({tok:null,exp:0});throw new Error("auth");}if(!r.ok)throw new Error("http"+r.status);return r;}
 const findF=async name=>{const q=encodeURIComponent(`name='${name}' and trashed=false`);const j=await (await gf(`https://www.googleapis.com/drive/v3/files?spaces=drive&orderBy=modifiedTime%20desc&pageSize=1&fields=files(id,modifiedTime)&q=${q}`)).json();return j.files&&j.files[0];};
 const parseJ=t=>{t=String(t||"").trim();try{return JSON.parse(t)}catch(e){return JSON.parse(t.replace(/\\([\[\]_*`#])/g,"$1"))}};
-let syncing=false,pushT=null;
+let syncing=false,pushT=null,needAuth=false;
 function paintSync(msg){const m=dm();$("dconnect").textContent=m.on?"Reconnect Google Drive":"Connect Google Drive";$("dsync").hidden=!m.on;
   $("syncinfo").textContent=msg||(m.on?`Connected. Last sync ${m.last?ago(m.last):"not yet"}. RecFit pulls your Garmin, Instagram and hub tasks whenever you're online.`:"Connect Google Drive once. RecFit then pulls your latest Garmin, Instagram and hub tasks whenever you're online, and keeps them for offline.");}
-async function pull(loud){if(syncing||!online||!dm().on)return;if(!tokOk()){if(dm().auto!==false)driveAuth(false);paintSync("Google sign-in expired. Tap Reconnect.");return;}
+async function pull(loud){if(syncing||!online||!dm().on)return;if(!tokOk()){paintSync("Google sign-in needs a quick refresh. Tap Live to reconnect.");needAuth=true;paintNet();return;}
   syncing=true;paintSync("Syncing…");
   try{const f=await findF(HUBF);if(f){const mt=Date.parse(f.modifiedTime);if(loud||mt>(dm().seen||0)){const j=parseJ(await (await gf(`https://www.googleapis.com/drive/v3/files/${f.id}?alt=media`)).text());
       if(j&&j.v===1){L={at:j.at,garmin:j.garmin,insta:j.insta,cal:j.cal,calDay:j.calDay,ai:j.ai};try{localStorage.setItem(LKEY,JSON.stringify(L))}catch(e){}if(mergeIn(j.items)){save(true);}renderAll();}setDm({seen:mt});}}
