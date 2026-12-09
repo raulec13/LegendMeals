@@ -34,6 +34,14 @@ body{font:16px/1.55 Inter,-apple-system,system-ui,sans-serif;overflow-x:clip;pad
 @media(prefers-reduced-motion:reduce){.livebtn i{animation:none}}
 .liveband{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:color-mix(in srgb,var(--red) 16%,var(--card));border-radius:20px;padding:16px 18px;margin-top:14px}
 .switch{display:flex;gap:10px;align-items:center;font-size:14px;color:var(--mute);margin:0;cursor:pointer}.switch input{width:20px;height:20px;accent-color:var(--red)}
+.sig{display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:10px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}
+.sig:last-child{border-bottom:0}.sig i{width:12px;height:12px;border-radius:50%}.sig>b{white-space:nowrap}
+.g{background:#2fbf71}.a{background:#f0a500}.r{background:var(--red)}
+.bbrow{display:grid;grid-template-columns:3.2em minmax(0,1fr) 2.4em;gap:10px;align-items:center;font-size:14px;padding:4px 0}
+.bbtrack{position:relative;height:14px;border-radius:7px;background:var(--line)}.bbtrack i{position:absolute;top:0;bottom:0;border-radius:7px;background:var(--ink)}
+.bbrow.now .bbtrack i{background:var(--red)}.bbrow b{text-align:right;font-variant-numeric:tabular-nums}
+.stamp{font-size:13px;color:var(--mute);margin:10px 2px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;padding:9px 6px;border-bottom:1px solid var(--line)}th{font-size:13px;color:var(--mute);font-weight:600}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .off{font-size:12px;font-weight:600;color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:3px 10px}
 h1,h2,h3{margin:0;line-height:1.05}
 h1{font:400 clamp(32px,8vw,48px)/1.02 var(--disp);font-weight:800;text-transform:uppercase}
@@ -103,6 +111,11 @@ label{font-size:14px;font-weight:600;display:block;margin-bottom:5px}
   <div class="row" style="justify-content:space-between;margin-bottom:10px"><span class="logo" style="font-size:22px"><i></i><span>REC<em>FIT</em></span></span><button class="iconbtn" id="closebtn" aria-label="Close menu">✕</button></div>
   <div id="drawerlist"></div>
   <div class="card" style="margin-top:18px">
+    <h3>Sync with the live hub</h3>
+    <p class="note" style="margin:0 0 10px" id="syncinfo">Connect Google Drive once. RecFit then pulls your latest Garmin, Instagram and hub tasks whenever you're online, and keeps them for offline.</p>
+    <div class="row"><button id="dconnect">Connect Google Drive</button><button class="ghost" id="dsync" hidden>Sync now</button></div>
+  </div>
+  <div class="card" style="margin-top:14px">
     <h3>Backup</h3>
     <p class="note" style="margin:0 0 10px">Everything is saved on this phone. Save a backup now and then, or to move to a new phone.</p>
     <div class="row"><button class="ghost" id="exp">Save backup</button><label class="btn ghost" style="margin:0">Restore<input type="file" id="imp" accept="application/json,.json" hidden></label></div>
@@ -116,10 +129,11 @@ label{font-size:14px;font-weight:600;display:block;margin-bottom:5px}
     <h1 id="hello">Good morning, Raúl</h1>
     <p class="date" id="todayline"></p>
     <div class="kpis">
-      <div class="kpi hot"><b id="k-today">0</b><span>Tasks due today</span></div>
-      <div class="kpi"><b id="k-run">0/8</b><span>Run of show</span></div>
-      <div class="kpi"><b id="k-pt">0/11</b><span>Trainer path</span></div>
+      <div class="kpi hot"><b id="k-sleep">–</b><span>Sleep score</span></div>
+      <div class="kpi"><b id="k-bb">–</b><span>Body battery</span></div>
+      <div class="kpi"><b id="k-today">0</b><span>Tasks due today</span></div>
     </div>
+    <p class="stamp" id="stamp" hidden></p>
   </div>
   <div class="liveband" id="liveband" hidden>
     <div><b>You're online</b><div class="note">Garmin, Instagram, Optimize and AI suggestions are ready in the live hub.</div></div>
@@ -131,7 +145,8 @@ label{font-size:14px;font-weight:600;display:block;margin-bottom:5px}
 <section data-v="today" hidden>
   <div class="grid2">
     <div class="card"><h3>Run of show</h3><p class="note" style="margin:0">Your daily workflow. Resets each morning.</p><div class="bar" style="margin:12px 0 4px"><i id="runbar" style="width:0"></i></div><div id="runlist"></div></div>
-    <div class="card" style="align-self:start"><div class="row" style="justify-content:space-between;align-items:baseline"><h3 style="margin:0">To-do today</h3><a href="#todo" class="note" style="color:var(--red);font-weight:600">All tasks</a></div><div id="todo-today" style="margin-top:6px"></div></div>
+    <div style="display:grid;gap:16px;align-self:start"><div class="card"><div class="row" style="justify-content:space-between;align-items:baseline"><h3 style="margin:0">To-do today</h3><a href="#todo" class="note" style="color:var(--red);font-weight:600">All tasks</a></div><div id="todo-today" style="margin-top:6px"></div></div>
+    <div class="card"><h3>On the calendar today</h3><ul class="list" id="cal"><li class="note">Synced from the live hub when you're online.</li></ul></div></div>
   </div>
 </section>
 
@@ -150,6 +165,27 @@ label{font-size:14px;font-weight:600;display:block;margin-bottom:5px}
     </div>
     <div class="card"><div id="todo-list"></div></div>
   </div>
+</section>
+
+<section data-v="grow" hidden>
+  <div class="grid2">
+    <div class="card"><h3 style="margin:0">Today's verdict</h3><p class="big" id="g-verdict" style="margin:12px 0 4px">No Garmin data yet</p><p class="note" id="g-why" style="margin:0 0 10px">Open the live hub once on wifi, then sync.</p><div id="g-signals"></div><p class="stamp" id="g-stamp"></p></div>
+    <div class="card" style="align-self:start"><h3>Optimize plan</h3><p class="note" style="margin:0 0 12px">AI plans need the live hub. Your verdict and signals here work offline.</p><a class="btn" data-live="1">Get my plan in the live hub</a></div>
+  </div>
+</section>
+
+<section data-v="body" hidden>
+  <div class="grid2">
+    <div class="card"><h3>Last night</h3><div class="kpis" id="b-sleep"><p class="note">No Garmin data yet.</p></div></div>
+    <div class="card"><h3>Energy, last 7 days</h3><p class="note" style="margin:0 0 8px">Body battery, low to high</p><div id="b-bb"></div></div>
+  </div>
+  <div class="card" style="margin-top:16px"><h3>Recent activities</h3><div style="overflow-x:auto"><table><thead><tr><th>When</th><th>Type</th><th class="n">Min</th><th class="n">km</th><th class="n">HR</th></tr></thead><tbody id="b-acts"><tr><td colspan="5" class="note">No activities synced yet.</td></tr></tbody></table></div><p class="stamp" id="b-stamp"></p></div>
+</section>
+
+<section data-v="insta" hidden>
+  <p class="lead" id="i-lead">No Instagram data synced yet.</p>
+  <div class="card" style="margin-bottom:16px"><div class="kpis" id="i-kpis"></div></div>
+  <div class="card"><h3>Latest posts</h3><div style="overflow-x:auto"><table><thead><tr><th>Post</th><th class="n">Likes</th><th class="n">Comm.</th></tr></thead><tbody id="i-posts"></tbody></table></div><p class="stamp" id="i-stamp"></p></div>
 </section>
 
 <section data-v="ideas" hidden>
@@ -208,10 +244,13 @@ money:'<circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.5-1-1.6-1.5-3-1.5-1.7 0
 ideas:'<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',
 news:'<path d="M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2M8 9h5M8 13h5M8 16h3"/>',
 trainer:'<circle cx="12" cy="9" r="5"/><path d="M9 13.5L8 21l4-2 4 2-1-7.5"/>',
+body:'<path d="M12 21s-7-4.4-9.2-9A5 5 0 0 1 12 6.5 5 5 0 0 1 21.2 12C19 16.6 12 21 12 21z"/><path d="M3 12h4l2-3 3 6 2-3h7"/>',
+grow:'<path d="M3 17l6-6 4 4 8-8M15 7h6v6"/>',
+insta:'<rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r=".6" fill="currentColor"/>',
 home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>'};
 const svg=(k,n=24)=>`<svg width="${n}" height="${n}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${I[k]}</svg>`;
 /* [key, label, sub, red, external link] */
-const VIEWS=[["today","Today","Run of show",1],["todo","To-do","Your tasks",1],["fuel","Fuel","Food log + lifts",1,"../"],["live","Live hub","Garmin, Instagram, AI",1,HUB],["ideas","Content","Idea bank",0],["money","Money","Savings goal",0],["trainer","Trainer path","Next steps",1],["news","Fitness news","Saved stories",0]];
+const VIEWS=[["today","Today","Run of show",1],["todo","To-do","Your tasks",1],["fuel","Fuel","Food log + lifts",1,"../"],["grow","Optimize","Today's verdict",1],["body","Body","Sleep, energy",0],["insta","Instagram","Insights",0],["ideas","Content","Idea bank",0],["money","Money","Savings goal",0],["trainer","Trainer path","Next steps",1],["news","Fitness news","Saved stories",0],["live","Live hub","Garmin, Instagram, AI",1,HUB]];
 const RUN=[["brief","Read the morning brief","Check energy and calendar before planning"],["move","Train or move","Lift, or a recovery walk if battery is low"],["fuel","Log your food","Hit your protein before dinner"],["create","Create one piece of content","Film, write or edit from your idea bank"],["coach","One step on the trainer path","Study, outreach or a client touchpoint"],["money","Two-minute money check","Spending, savings goal, any invoices"],["voice","Voice and craft","Warm-ups, rehearsal or audition prep"],["reflect","Wind down","Note one win; aim for bed on time"]];
 const PT=[["cpr","Keep CPR/AED current","Required for NASM renewal and most gyms. American Heart Association or Red Cross courses count."],["insure","Get liability insurance","Professional liability cover protects you once you train anyone, in a gym, online or on a ship."],["recert","Map your recertification","NASM-CPT renews every two years with 2.0 approved CEUs, 0.1 of them from CPR/AED. Check your date in the NASM portal."],["niche","Define your niche offer","Performers who lift: strength and physique for the stage without losing mobility or voice."],["spec","Add a specialization","Corrective Exercise (CES) fits mobility-first performers; PES or CNC also earn CEUs."],["hours","Get coaching reps","Floor hours at a gym, a ship's fitness team, or 3 free trial clients for skill and testimonials."],["system","Build your coaching system","Intake form, assessment, program template, check-in routine and a way to take payment."],["price","Set packages and prices","Research local and online rates, then set 2 or 3 tiers: in-person, online monthly, stage-prep block."],["first5","Land your first 5 paying clients","Instagram, cast and crew networks, referrals. Ask each for a review after 4 weeks."],["business","Set up the business side","Separate account for coaching income, track expenses, set aside tax money. Ask a tax pro about structure."],["scale","Scale","Group programs, a digital program for performers, or workshops for theatre schools and cruise lines."]];
 const NEWS=[["ACSM's top fitness trend for 2027 is wearable technology","Mobile exercise apps came second, and balance, flow and core strength third."],["Traditional strength training holds a top-five spot for 2027","Also listed: older adults, weight management, group classes, data-driven training, mental health and influencer-led programs."],["New resistance training guidelines put consistency over perfection","ACSM's March 2026 position stand: any lifting helps, aim for all major muscle groups twice a week, adherence beats rigid programs."],["Influencer-led fitness is now an industry trend","ACSM lists influencer and ambassador programs in its 2027 top ten."],["NASM recertification rules","Every two years: 2.0 CEUs including CPR/AED, uploaded to the recertification portal."]];
@@ -221,9 +260,9 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const pad=n=>String(n).padStart(2,"0");const ymd=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
 let TODAY=ymd(new Date());
 const KEY="recfit-v1";
-let D={todos:[],ideas:[],pt:{},money:{},run:{date:"",checks:{}}};
+let D={todos:[],ideas:[],pt:{},money:{},run:{date:"",checks:{}},del:{}};
 try{D=Object.assign(D,JSON.parse(localStorage.getItem(KEY)||"{}"));}catch(e){}
-const save=()=>{D.updated=Date.now();try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){toast("Couldn't save. Storage is full.")}};
+const save=(quiet)=>{D.updated=Date.now();try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){toast("Couldn't save. Storage is full.")}if(!quiet&&typeof schedPush==="function")schedPush();};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 function toast(t){const e=$("toast");e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,2200);}
 
@@ -249,17 +288,17 @@ function paintNet(){$("net").hidden=online;$("livetop").hidden=!online;$("liveba
 function goLive(){if(!online){toast("No connection. The live hub opens when you're back on wifi.");return;}location.href=HUB;}
 $("livetop").href=HUB;$("liveopen").href=HUB;
 document.addEventListener("click",e=>{const a=e.target.closest("[data-live],#livetop,#liveopen");if(!a)return;e.preventDefault();goLive();});
-async function net(first){online=await reallyOnline();paintNet();
+async function net(first){online=await reallyOnline();paintNet();renderLive();if(online)pull(false);
   if(first&&online&&autoPref){let done=false;try{done=sessionStorage.getItem("recfit-wentlive")==="1";sessionStorage.setItem("recfit-wentlive","1")}catch(x){}if(!done)location.href=HUB;}}
 addEventListener("online",()=>net());addEventListener("offline",()=>{online=false;paintNet();});
 
 /* run of show */
 function renderRun(){if(D.run.date!==TODAY)D.run={date:TODAY,checks:{}};const c=D.run.checks;
   $("runlist").innerHTML=RUN.map(([k,t,d])=>`<label class="check${c[k]?" done":""}"><input type="checkbox" data-run="${k}"${c[k]?" checked":""}><span><b>${t}</b><small>${d}</small></span></label>`).join("");
-  const n=RUN.filter(r=>c[r[0]]).length;$("runbar").style.width=(n/RUN.length*100)+"%";$("k-run").textContent=n+"/"+RUN.length;setStat("today",n+" of "+RUN.length+" done");}
+  const n=RUN.filter(r=>c[r[0]]).length;$("runbar").style.width=(n/RUN.length*100)+"%";setStat("today",n+" of "+RUN.length+" done");}
 /* trainer path */
 function renderPT(){$("ptlist").innerHTML=PT.map(([k,t,d],i)=>`<label class="check${D.pt[k]?" done":""}"><input type="checkbox" data-pt="${k}"${D.pt[k]?" checked":""}><span><b>${i+1}. ${t}</b><small>${d}</small></span></label>`).join("");
-  const n=PT.filter(r=>D.pt[r[0]]).length;$("pt-count").textContent=n+" of "+PT.length+" steps done";$("pt-bar").style.width=(n/PT.length*100)+"%";$("k-pt").textContent=n+"/"+PT.length;setStat("trainer",n+" of "+PT.length+" steps");}
+  const n=PT.filter(r=>D.pt[r[0]]).length;$("pt-count").textContent=n+" of "+PT.length+" steps done";$("pt-bar").style.width=(n/PT.length*100)+"%";setStat("trainer",n+" of "+PT.length+" steps");}
 /* to-do */
 const dLabel=d=>{if(!d)return"";const t=new Date(d+"T12:00"),diff=Math.round((t-new Date(TODAY+"T12:00"))/864e5);return diff===0?"Today":diff===1?"Tomorrow":diff===-1?"Yesterday":t.toLocaleDateString(undefined,{weekday:diff>0&&diff<7?"short":undefined,month:"short",day:"numeric"});};
 function todoRow(t){const late=t.due&&t.due<TODAY&&!t.done;return `<div class="todo${t.done?" done":""}"><input type="checkbox" data-todo="${esc(t.id)}"${t.done?" checked":""} aria-label="Done"><div><div class="tt">${esc(t.text)}</div><div class="meta"><span class="tag">${esc(t.cat||"Personal")}</span>${t.due?`<span class="${late?"late":""}">${late?"Overdue · ":""}${esc(dLabel(t.due))}</span>`:""}</div></div><button class="x" data-todel="${esc(t.id)}" aria-label="Delete task">×</button></div>`;}
@@ -275,45 +314,114 @@ function renderTodos(){const open=D.todos.filter(t=>!t.done),done=D.todos.filter
 let noDate=false;
 $("todo-nodate").onclick=()=>{noDate=!noDate;$("todo-due").disabled=noDate;$("todo-nodate").textContent=noDate?"Set a due date":"No due date";};
 $("todo-form").addEventListener("submit",e=>{e.preventDefault();const text=$("todo-text").value.trim();if(!text)return;
-  D.todos.push({id:uid(),text,cat:$("todo-cat").value,due:noDate?"":($("todo-due").value||""),done:false,at:Date.now()});save();renderTodos();$("todo-text").value="";toast("Task added");});
+  D.todos.push({id:uid(),text,cat:$("todo-cat").value,due:noDate?"":($("todo-due").value||""),done:false,at:Date.now(),mod:Date.now()});save();renderTodos();$("todo-text").value="";toast("Task added");});
 /* ideas */
 function renderIdeas(){$("idea-count").textContent=D.ideas.length?`(${D.ideas.length})`:"";const open=D.ideas.filter(i=>i.status!=="Posted").length;setStat("ideas",D.ideas.length?`${open} to make`:"Idea bank");
   $("idea-list").innerHTML=D.ideas.length?D.ideas.slice().sort((a,b)=>(b.at||0)-(a.at||0)).map(i=>`<li><div>${esc(i.text)}</div><div class="row" style="margin-top:8px"><span class="tag">${esc(i.pillar)}</span><select data-idea="${esc(i.id)}" style="width:auto;padding:6px 10px;font-size:14px">${["Idea","Filmed","Posted"].map(s=>`<option${s===i.status?" selected":""}>${s}</option>`).join("")}</select><button class="ghost" data-ideadel="${esc(i.id)}" style="min-height:36px;font-size:14px;padding:0 12px">Delete</button></div></li>`).join(""):`<li class="note">No ideas saved yet.</li>`;}
-$("idea-form").addEventListener("submit",e=>{e.preventDefault();const t=$("idea-text").value.trim();if(!t)return;D.ideas.push({id:uid(),text:t,pillar:$("idea-pillar").value,status:"Idea",at:Date.now()});save();renderIdeas();$("idea-text").value="";toast("Idea saved");});
+$("idea-form").addEventListener("submit",e=>{e.preventDefault();const t=$("idea-text").value.trim();if(!t)return;D.ideas.push({id:uid(),text:t,pillar:$("idea-pillar").value,status:"Idea",at:Date.now(),mod:Date.now()});save();renderIdeas();$("idea-text").value="";toast("Idea saved");});
 /* money */
 const num=v=>parseFloat(String(v??"").replace(/[^0-9.\-]/g,""))||0;
 function renderMoney(){const m=D.money;["goal","saved","in","out"].forEach(k=>{const el=$("m-"+k);if(document.activeElement!==el)el.value=m[k]||"";});
   const g=num(m.goal),s=num(m.saved),i=num(m.in),o=num(m.out),p=g?Math.min(100,s/g*100):0;
   $("m-pct").textContent=Math.round(p)+"%";$("m-bar").style.width=p+"%";$("m-left").textContent=g?`$${Math.max(0,g-s).toLocaleString()} to go`:"Set a goal to start";
   $("m-net").textContent=(i||o)?`Net this month: ${i-o>=0?"+":"−"}$${Math.abs(i-o).toLocaleString()}${i?` · savings rate ${Math.round((i-o)/i*100)}%`:""}`:"";setStat("money",g?Math.round(p)+"% of goal":"Savings goal");}
-["goal","saved","in","out"].forEach(k=>$("m-"+k).addEventListener("input",e=>{D.money[k]=e.target.value;save();renderMoney();}));
+["goal","saved","in","out"].forEach(k=>$("m-"+k).addEventListener("input",e=>{D.money[k]=e.target.value;D.money.mod=Date.now();save();renderMoney();}));
 $("newslist").innerHTML=NEWS.map(([t,d])=>`<li><b>${esc(t)}</b><div class="note" style="margin-top:4px">${esc(d)}</div></li>`).join("");
 
 /* one listener for every checkbox, select and delete */
 document.addEventListener("change",e=>{const d=e.target.dataset||{};
   if(d.run){D.run.checks[d.run]=e.target.checked;save();renderRun();}
-  else if(d.pt){D.pt[d.pt]=e.target.checked;save();renderPT();}
-  else if(d.todo){const t=D.todos.find(x=>x.id===d.todo);if(t){t.done=e.target.checked;t.doneAt=t.done?Date.now():0;save();renderTodos();}}
-  else if(d.idea){const t=D.ideas.find(x=>x.id===d.idea);if(t){t.status=e.target.value;save();renderIdeas();}}});
+  else if(d.pt){D.pt[d.pt]=e.target.checked;D.ptMod=Object.assign(D.ptMod||{},{[d.pt]:Date.now()});save();renderPT();}
+  else if(d.todo){const t=D.todos.find(x=>x.id===d.todo);if(t){t.done=e.target.checked;t.doneAt=t.done?Date.now():0;t.mod=Date.now();save();renderTodos();}}
+  else if(d.idea){const t=D.ideas.find(x=>x.id===d.idea);if(t){t.status=e.target.value;t.mod=Date.now();save();renderIdeas();}}});
 document.addEventListener("click",e=>{const d=e.target.dataset||{};
-  if(d.todel){D.todos=D.todos.filter(t=>t.id!==d.todel);save();renderTodos();}
-  if(d.ideadel){D.ideas=D.ideas.filter(t=>t.id!==d.ideadel);save();renderIdeas();}});
+  if(d.todel){D.todos=D.todos.filter(t=>t.id!==d.todel);D.del[d.todel]=Date.now();save();renderTodos();}
+  if(d.ideadel){D.ideas=D.ideas.filter(t=>t.id!==d.ideadel);D.del[d.ideadel]=Date.now();save();renderIdeas();}});
 
 /* backup */
 $("exp").onclick=()=>{const blob=new Blob([JSON.stringify(D,null,1)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=`RecFit backup ${TODAY}.json`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);};
-$("imp").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text());if(!j||!Array.isArray(j.todos))throw 0;D=Object.assign({todos:[],ideas:[],pt:{},money:{},run:{date:"",checks:{}}},j);save();renderAll();toast("Backup restored");menu(false);}catch(x){toast("That file isn't a RecFit backup");}e.target.value="";};
+$("imp").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text());if(!j||!Array.isArray(j.todos))throw 0;D=Object.assign({todos:[],ideas:[],pt:{},money:{},run:{date:"",checks:{}},del:{}},j);save();renderAll();toast("Backup restored");menu(false);}catch(x){toast("That file isn't a RecFit backup");}e.target.value="";};
+
+/* ---------- live data kept from the hub ---------- */
+const LKEY="recfit-live";let L=null;try{L=JSON.parse(localStorage.getItem(LKEY)||"null")}catch(e){}
+const ago=t=>{if(!t)return"";const m=Math.round((Date.now()-t)/6e4);if(m<1)return"just now";if(m<60)return m+" min ago";const h=Math.round(m/60);if(h<24)return h+" h ago";return new Date(t).toLocaleDateString(undefined,{month:"short",day:"numeric"})+" at "+new Date(t).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});};
+function renderLive(){const g=L&&L.garmin,ins=L&&L.insta;const st=L?`Live data from ${ago(L.at)}${online?"":" · offline copy"}`:"";
+  ["stamp","g-stamp","b-stamp","i-stamp"].forEach(id=>{const e=$(id);e.textContent=st;e.hidden=!L;});
+  if(g){const k=g.kpis||{};$("k-sleep").textContent=k.sleep??"–";$("k-bb").textContent=k.bb??"–";
+    const v=g.verdict;if(v){$("g-verdict").textContent=v.title;$("g-verdict").style.color=v.lvl==="r"?"var(--red)":v.lvl==="a"?"#f0a500":"#2fbf71";$("g-why").textContent=v.why;
+      $("g-signals").innerHTML=(v.signals||[]).map(x=>`<div class="sig"><i class="${x.lvl==="g"?"g":x.lvl==="a"?"a":"r"}"></i><span><b>${esc(x.name)}</b><span class="note" style="display:block">${esc(x.tip)}</span></span><b>${esc(x.val)}</b></div>`).join("");setStat("grow",v.title);}
+    const sl=g.sleep;if(sl){$("b-sleep").innerHTML=[["Slept",sl.hrs+" h"],["Score",sl.score??"–"],["HRV",(sl.hrv??"–")+" ms"],["Deep",sl.deep+" min"],["REM",sl.rem+" min"],["Resting HR",(k.rhr??"–")+" bpm"]].map(([a,b])=>`<div class="kpi"><b>${esc(b)}</b><span>${a}</span></div>`).join("");setStat("body",`Slept ${sl.hrs} h · HRV ${sl.hrv??"–"}`);}
+    const bb=g.bb7||[];if(bb.length)$("b-bb").innerHTML=bb.map((p,i)=>{const last=i===bb.length-1,lo=+p.lowest||0,hi=+p.highest||0;return `<div class="bbrow${last?" now":""}"><span>${last?"Today":esc(new Date(p.date+"T12:00").toLocaleDateString(undefined,{weekday:"short"}))}</span><span class="bbtrack"><i style="left:${lo}%;width:${Math.max(2,hi-lo)}%"></i></span><b>${hi}</b></div>`}).join("");
+    const a=g.acts||[];if(a.length)$("b-acts").innerHTML=a.map(x=>`<tr><td>${esc(new Date(String(x.date).replace(" ","T")).toLocaleDateString(undefined,{month:"short",day:"numeric"}))}</td><td>${esc(String(x.type||"").replace(/_/g," "))}</td><td class="n">${esc(Math.round(x.duration_min||0))}</td><td class="n">${esc(x.distance_km??"")}</td><td class="n">${esc(x.avg_hr??"")}</td></tr>`).join("");}
+  if(ins){const u=ins.user||{};if(u.username){$("i-lead").textContent=`@${u.username} · ${Number(u.followers||0).toLocaleString()} followers · ${u.media} posts`;setStat("insta",`${Number(u.followers||0).toLocaleString()} followers`);}
+    $("i-kpis").innerHTML=(ins.week||[]).filter(m=>m.v!=null).slice(0,6).map((m,i)=>`<div class="kpi${i===0?" hot":""}"><b>${esc(Number(m.v).toLocaleString())}</b><span>${esc(m.name)}, 7 days</span></div>`).join("")||`<p class="note">Insights weren't available in the last sync.</p>`;
+    $("i-posts").innerHTML=(ins.posts||[]).map(x=>{const link=String(x.link||"").startsWith("https://")?x.link:"";const cap=esc(String(x.c||"Post").split("\n")[0].slice(0,64));return `<tr><td>${link?`<a href="${esc(link)}">${cap}</a>`:cap}<div class="note">${esc(x.at?new Date(x.at).toLocaleDateString(undefined,{month:"short",day:"numeric"}):"")}</div></td><td class="n">${esc(x.likes??"–")}</td><td class="n">${esc(x.comments??"–")}</td></tr>`}).join("")||`<tr><td colspan="3" class="note">No posts in the last sync.</td></tr>`;}
+  if(L&&Array.isArray(L.cal)&&L.calDay===TODAY)$("cal").innerHTML=L.cal.length?L.cal.map(e=>`<li><b>${esc(e.t)}</b> <span class="note">${String(e.s).includes("T")?esc(new Date(e.s).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})):"All day"}</span></li>`).join(""):`<li class="note">Nothing on the calendar today.</li>`;}
+
+/* ---------- merge tasks, ideas, trainer steps and money with the hub ---------- */
+const stampOf=x=>x.mod||x.doneAt||x.at||0;
+function mergeList(mine,theirs,del){const m=new Map();for(const x of mine)m.set(x.id,x);for(const x of theirs||[]){if(!x||!x.id)continue;const c=m.get(x.id);if(!c||stampOf(x)>stampOf(c))m.set(x.id,x);}return [...m.values()].filter(x=>!(del[x.id]&&del[x.id]>=stampOf(x)));}
+function mergeIn(items){if(!items)return false;const before=JSON.stringify([D.todos,D.ideas,D.pt,D.money]);
+  D.del=Object.assign({},items.del||{},D.del||{});
+  D.todos=mergeList(D.todos,items.todos,D.del);D.ideas=mergeList(D.ideas,items.ideas,D.del);
+  D.ptMod=D.ptMod||{};for(const [k,v] of Object.entries(items.pt||{})){if((v.mod||0)>(D.ptMod[k]||0)){D.pt[k]=!!v.done;D.ptMod[k]=v.mod||0;}}
+  if(items.money&&(items.money.mod||0)>(D.money.mod||0))D.money={...items.money};
+  return before!==JSON.stringify([D.todos,D.ideas,D.pt,D.money]);}
+function outbound(){const pt={};for(const [k] of PT)if(D.pt[k]!=null||D.ptMod?.[k])pt[k]={done:!!D.pt[k],mod:(D.ptMod||{})[k]||0};return {v:1,at:Date.now(),todos:D.todos,ideas:D.ideas,pt,money:D.money,del:D.del};}
+
+/* ---------- Google Drive: the hub writes "RecFit live data.json", this phone writes "RecFit phone data.json" ---------- */
+const CID="958094804886-stilfqcp9ookm9237t412rnh09fnsdm3.apps.googleusercontent.com",SCOPE="https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/drive.readonly";
+const HUBF="RecFit live data.json",PHONEF="RecFit phone data.json",DKEY="recfit-drive";
+const dm=()=>{try{return JSON.parse(localStorage.getItem(DKEY)||"{}")}catch(e){return{}}};const setDm=x=>{try{localStorage.setItem(DKEY,JSON.stringify(Object.assign(dm(),x)))}catch(e){}};
+const tokOk=()=>{const m=dm();return !!(m.tok&&m.exp>Date.now()+3e4)};
+const redirect=()=>location.origin+location.pathname.replace(/index\.html$/,"");
+function driveAuth(interactive){const m=dm();if(!interactive&&Date.now()-(m.lastTry||0)<10*6e4)return;const st=Math.random().toString(36).slice(2);setDm({st,lastTry:Date.now()});
+  const q=new URLSearchParams({client_id:CID,redirect_uri:redirect(),response_type:"token",scope:SCOPE,include_granted_scopes:"true",state:st});if(!m.on)q.set("prompt","consent");
+  location.href="https://accounts.google.com/o/oauth2/v2/auth?"+q;}
+function authReturn(){const h=location.hash;if(!h||(h.indexOf("access_token=")<0&&h.indexOf("error=")<0))return;const p=new URLSearchParams(h.slice(1)),m=dm();history.replaceState(null,"",location.pathname);
+  if(p.get("error")){toast(p.get("error")==="access_denied"?"Google blocked access. Check the setup step in Google Cloud.":"Google sign-in didn't finish. Try again.");return;}
+  if(p.get("state")!==m.st){toast("Sign-in check failed. Try connecting again.");return;}
+  setDm({tok:p.get("access_token"),exp:Date.now()+(+p.get("expires_in")||3600)*1000,on:true,st:null});toast("Google Drive connected");}
+async function gf(url,opt={}){const c=new AbortController(),t=setTimeout(()=>c.abort(),15000);const r=await fetch(url,Object.assign({signal:c.signal},opt,{headers:Object.assign({Authorization:"Bearer "+dm().tok},opt.headers||{})}));clearTimeout(t);if(r.status===401){setDm({tok:null,exp:0});throw new Error("auth");}if(!r.ok)throw new Error("http"+r.status);return r;}
+const findF=async name=>{const q=encodeURIComponent(`name='${name}' and trashed=false`);const j=await (await gf(`https://www.googleapis.com/drive/v3/files?spaces=drive&orderBy=modifiedTime%20desc&pageSize=1&fields=files(id,modifiedTime)&q=${q}`)).json();return j.files&&j.files[0];};
+const parseJ=t=>{t=String(t||"").trim();try{return JSON.parse(t)}catch(e){return JSON.parse(t.replace(/\\([\[\]_*`#])/g,"$1"))}};
+let syncing=false,pushT=null;
+function paintSync(msg){const m=dm();$("dconnect").textContent=m.on?"Reconnect Google Drive":"Connect Google Drive";$("dsync").hidden=!m.on;
+  $("syncinfo").textContent=msg||(m.on?`Connected. Last sync ${m.last?ago(m.last):"not yet"}. RecFit pulls your Garmin, Instagram and hub tasks whenever you're online.`:"Connect Google Drive once. RecFit then pulls your latest Garmin, Instagram and hub tasks whenever you're online, and keeps them for offline.");}
+async function pull(loud){if(syncing||!online||!dm().on)return;if(!tokOk()){if(dm().auto!==false)driveAuth(false);paintSync("Google sign-in expired. Tap Reconnect.");return;}
+  syncing=true;paintSync("Syncing…");
+  try{const f=await findF(HUBF);if(f){const mt=Date.parse(f.modifiedTime);if(loud||mt>(dm().seen||0)){const j=parseJ(await (await gf(`https://www.googleapis.com/drive/v3/files/${f.id}?alt=media`)).text());
+      if(j&&j.v===1){L={at:j.at,garmin:j.garmin,insta:j.insta,cal:j.cal,calDay:j.calDay};try{localStorage.setItem(LKEY,JSON.stringify(L))}catch(e){}if(mergeIn(j.items)){save(true);}renderAll();}setDm({seen:mt});}}
+    await push();setDm({last:Date.now()});paintSync();if(loud)toast(f?"Synced with the live hub":"Synced. Open the live hub once so it can share your data.");}
+  catch(e){paintSync(e.message==="auth"?"Google sign-in expired. Tap Reconnect.":"Sync hit a snag. It will try again when you're online.");}
+  syncing=false;}
+async function push(){if(!tokOk())return;const body=JSON.stringify(outbound());const m=dm();let id=m.fid;
+  if(id){try{await gf(`https://www.googleapis.com/upload/drive/v3/files/${id}?uploadType=media`,{method:"PATCH",headers:{"Content-Type":"application/json"},body});return;}catch(e){if(e.message==="auth")throw e;id=null;setDm({fid:null});}}
+  const f=await findF(PHONEF).catch(()=>null);if(f){setDm({fid:f.id});return push();}
+  const bd="rf"+Date.now(),mp=`--${bd}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({name:PHONEF,mimeType:"application/json",description:"RecFit phone data. The RecFit app and its live hub read this to stay in sync."})}\r\n--${bd}\r\nContent-Type: application/json\r\n\r\n${body}\r\n--${bd}--`;
+  const r=await (await gf("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id",{method:"POST",headers:{"Content-Type":"multipart/related; boundary="+bd},body:mp})).json();setDm({fid:r.id});}
+function schedPush(){if(!dm().on)return;clearTimeout(pushT);pushT=setTimeout(()=>{if(online&&tokOk()&&!syncing)push().catch(()=>{});},4000);}
+$("dconnect").onclick=()=>{if(!online){toast("Connect when you're on wifi");return;}driveAuth(true);};
+$("dsync").onclick=()=>pull(true);
 
 function renderAll(){TODAY=ymd(new Date());const h=new Date().getHours();
   $("hello").textContent=(h<12?"Good morning":h<18?"Good afternoon":"Good evening")+", Raúl";
   $("todayline").textContent=new Date().toLocaleDateString(undefined,{weekday:"long",month:"long",day:"numeric"});
   if(!$("todo-due").value||$("todo-due").value<TODAY)$("todo-due").value=TODAY;
-  renderRun();renderPT();renderTodos();renderIdeas();renderMoney();paintNet();}
-renderAll();show();net(true);
+  renderRun();renderPT();renderTodos();renderIdeas();renderMoney();paintNet();renderLive();}
+authReturn();renderAll();show();paintSync();net(true);setInterval(()=>{if(document.visibilityState==="visible"&&online)pull(false);},6e5);
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){renderAll();net();}});
 
 /* offline: the app is saved on the phone and opens without internet */
-if("serviceWorker" in navigator&&location.protocol==="https:"){navigator.serviceWorker.register("sw.js").catch(()=>{});
-  navigator.serviceWorker.addEventListener("message",e=>{if(e.data&&e.data.type==="updated")toast("RecFit updated. Reopen to see what's new.");});}
+/* updates install themselves: the new version loads as soon as you're not in the middle of typing */
+let pendingReload=false;const busy=()=>{const a=document.activeElement;return a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.type!=="checkbox";};
+function applyUpdate(){if(busy()){pendingReload=true;return;}try{sessionStorage.setItem("recfit-updated","1")}catch(e){}location.reload();}
+document.addEventListener("focusout",()=>{if(pendingReload)setTimeout(()=>{if(!busy())applyUpdate();},400);});
+try{if(sessionStorage.getItem("recfit-updated")==="1"){sessionStorage.removeItem("recfit-updated");setTimeout(()=>toast("RecFit updated"),300);}}catch(e){}
+if("serviceWorker" in navigator&&location.protocol==="https:"){navigator.serviceWorker.register("sw.js").then(reg=>{
+    document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){reg.update().catch(()=>{});navigator.serviceWorker.controller?.postMessage("check");}});
+    navigator.serviceWorker.controller?.postMessage("check");}).catch(()=>{});
+  navigator.serviceWorker.addEventListener("message",e=>{if(e.data&&e.data.type==="updated")applyUpdate();});}
 }
 </script>
 </body>
