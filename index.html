@@ -30,6 +30,7 @@ button.pri{background:var(--acc);border-color:var(--acc);color:#fff}button.ghost
 :focus-visible{outline:3px solid var(--sea);outline-offset:2px}
 .card{background:var(--card);border-radius:16px;padding:16px;border:1px solid var(--line)}.stackv>*+*{margin-top:12px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.pill{color:#fff;font-size:12px;font-weight:800;padding:3px 9px;border-radius:99px;white-space:nowrap}.tnext{display:flex;gap:12px;align-items:center;margin-top:10px}.tnext>div:first-child{display:flex;flex-direction:column;min-width:74px}.tnext b{font-size:22px}.tlog{display:flex;gap:6px;align-items:flex-end;margin-top:10px;flex-wrap:wrap}.tlog>div{flex:1;min-width:56px}.tlog input{width:100%;min-height:44px;text-align:center}.tlog .pri{flex:none;min-height:44px}.tday>div{display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:14px;color:#1f8a4c;font-weight:700}.tday .ghost{min-height:34px;padding:4px 10px}.ttab{border-collapse:collapse;width:100%;font-size:13px}.ttab th,.ttab td{padding:6px 4px;border-bottom:1px solid var(--line);text-align:start}.ttab th{color:var(--mut);font-weight:700}
 </style>
 </head>
 <body>
@@ -49,7 +50,7 @@ button.pri{background:var(--acc);border-color:var(--acc);color:#fff}button.ghost
 
 <style>
 main{max-width:760px;margin:auto;padding:16px max(16px,env(safe-area-inset-left)) calc(96px + env(safe-area-inset-bottom))}
-.tabs{position:fixed;bottom:0;left:0;right:0;z-index:5;background:var(--card);border-top:2px solid var(--line);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:end;padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+.tabs{position:fixed;bottom:0;left:0;right:0;z-index:5;background:var(--card);border-top:2px solid var(--line);display:grid;grid-template-columns:repeat(6,minmax(0,1fr));align-items:end;padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
 .tabs button{background:none;box-shadow:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;font-weight:600;color:var(--mut);padding:6px 2px;border-radius:10px}
 .tabs button svg{width:24px;height:24px}.tabs button[aria-current=page]{color:var(--acc)}.tabs .fab{width:68px;height:68px;margin:-30px auto 0;border-radius:50%;background:var(--acc);color:#fff;box-shadow:0 5px 0 #c7306a,0 8px 20px #ff4f8b55;justify-content:center;font-size:0}.tabs .fab svg{width:34px;height:34px}.tabs .fab[aria-current=page]{color:#fff;background:var(--sea);box-shadow:0 5px 0 #2448b8}
 @media(min-width:900px){.tabs{max-width:760px;margin:0 auto 12px;border:1px solid var(--line);border-radius:18px;box-shadow:0 8px 30px #0002}}
@@ -59,6 +60,7 @@ main{max-width:760px;margin:auto;padding:16px max(16px,env(safe-area-inset-left)
   <button data-tab="today"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/></svg>Today</button>
   <button data-tab="day"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M8 14h3"/></svg>Day</button>
   <button data-tab="add" class="fab" aria-label="Log food"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Log food</button>
+  <button data-tab="train"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/></svg>Train</button>
   <button data-tab="lib"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16M4 12h16M4 19h10"/></svg>Foods</button>
   <button data-tab="me"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l3 6 6 1-4.5 4 1 6.5L12 16l-5.5 3.5 1-6.5L3 9l6-1z"/></svg>Me</button>
 </nav>
@@ -143,7 +145,7 @@ const r0=n=>Math.round(n),r1=n=>Math.round(n*10)/10;
 const KEY='galleylog-v1';let mem=null;
 function load(){try{const r=localStorage.getItem(KEY);return r?JSON.parse(r):null}catch(e){return mem}}
 function save(){S.updated=Date.now();if(typeof schedSync==='function')schedSync();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){mem=JSON.parse(JSON.stringify(S))}}
-const DEF={profile:{name:'',avatar:'',sex:'m',age:28,unit:'imperial',kg:65.6,cm:175,activity:1.55,base:1.4,goal:'maintain',override:{on:false,kcal:2500,p:160,c:280,f:80}},foods:[],log:{},xp:{},manual:{},weights:[],recent:[],stats:{best:0,sos:0},setup:false,days:{},burn:{show:250,upush:180,upull:180,lpush:220,lpull:220,cali:100,run:250,steps:200,light5k:300,hard5k:380,cmod:8,charlie:500,agt:80,parade:90,step1k:''}};
+const DEF={profile:{name:'',avatar:'',sex:'m',age:28,unit:'imperial',kg:65.6,cm:175,activity:1.55,base:1.4,goal:'maintain',override:{on:false,kcal:2500,p:160,c:280,f:80}},foods:[],log:{},xp:{},manual:{},weights:[],recent:[],stats:{best:0,sos:0},setup:false,days:{},burn:{show:250,upush:180,upull:180,lpush:220,lpull:220,cali:100,ua:180,la:220,mob:80,ub:180,lb:220,sharms:110,run:250,steps:200,light5k:300,hard5k:380,cmod:8,charlie:500,agt:80,parade:90,step1k:''}};
 let S=Object.assign(JSON.parse(JSON.stringify(DEF)),load()||{});
 S.profile=Object.assign({},DEF.profile,S.profile);S.stats=Object.assign({},DEF.stats,S.stats);S.burn=Object.assign({},DEF.burn,S.burn);S.days=S.days||{};S.del=S.del||{};if(!S.favPool){S.favPool={};const P=S.pool||{},M={bp:['Breakfast'],bc:['Breakfast'],mp:['Lunch','Dinner'],mc:['Lunch','Dinner'],v:['Lunch','Dinner'],x:['Lunch','Dinner'],f:['Breakfast','Snack'],s:['Snack']};for(const g in P)for(const id of P[g]||[])S.favPool[id]=[...new Set([...(S.favPool[id]||[]),...(M[g]||[])])];}if(S.profile.override&&S.profile.override.on){S.profile.kmode='manual';S.profile.kman=+S.profile.override.kcal;S.profile.override.on=false}
 
@@ -190,8 +192,9 @@ const byId=id=>all().find(f=>f.id===id);
 
 const GOALS={maintain:{n:'Maintain',d:'Hold your weight, keep building strength.',adj:0,ppl:1},maingain:{n:'Maingain',d:'A small surplus (about +150) for slow, lean gains.',adj:150,ppl:1},bulk:{n:'Bulk',d:'A steady surplus (about +300) to build size.',adj:300,ppl:1},recomp:{n:'Recomp',d:'A small deficit (about −250) with high protein. Lift hard.',adj:-250,ppl:1.1},cut:{n:'Cut',d:'Lose 0.5–1% of body weight a week while keeping muscle.',adj:0,ppl:1.1}};
 const BASEACT=[[1.25,'Mostly sitting, under 6k steps'],[1.4,'On my feet a lot, 8–12k steps'],[1.55,'Very active, 12k+ steps']];
-const GYM={rest:'No gym',upush:'Upper push',upull:'Upper pull',lpush:'Lower push',lpull:'Lower pull',cali:'Calisthenics (light)'};
-const SPLIT=['upush','lpush','rest','upull','lpull','cali','rest'];
+const GYM={rest:'No gym',ua:'Upper A',la:'Lower A',mob:'Mobility + abs',ub:'Upper B',lb:'Lower B',sharms:'Sharms (light)',upush:'Upper push',upull:'Upper pull',lpush:'Lower push',lpull:'Lower pull',cali:'Calisthenics (light)'};
+const GYMSEL=['ua','la','mob','ub','lb','sharms','rest'];
+const SPLIT=['ua','la','mob','ub','lb','sharms','rest'];
 const splitFor=d=>{const [y,m,dd]=d.split('-').map(Number);return SPLIT[new Date(y,m-1,dd).getDay()]};
 const planOf=d=>S.days[d]||null;
 const CARDIO=[['light5k','Light 5k'],['hard5k','Hard 5k']];
@@ -221,7 +224,7 @@ function focus(d){const P=planOf(d),x=extra(d)*actPct();if(!P||P.shows===null||P
  if(+P.shows){tips.push('Eat a real meal 2–3 hours before your first show (protein plus carbs, low fat). Before stage, a light snack like a banana or rice cakes.');
   if(+P.shows>=2)tips.push('Between shows: quick carbs and a little protein. Think fruit, rice cakes, Greek yogurt or a shake. Sip water with electrolytes.');
   tips.push('After the last show: a recovery meal with protein and carbs. Don’t go to bed underfed.')}
- if(P.gym!=='rest'){tips.push(P.gym.startsWith('l')?'Leg day burns more. Put a good share of today’s carbs in the meal before and after training.':P.gym==='cali'?'Light session. Normal meals and no extra snacks needed.':'Have 30–40 g of protein within a couple of hours after training, with some carbs.')}
+ if(P.gym!=='rest'){tips.push(P.gym.startsWith('l')?'Leg day burns more. Put a good share of today’s carbs in the meal before and after training.':['cali','mob','sharms'].includes(P.gym)?'Light session. Normal meals and no extra snacks needed.':'Have 30–40 g of protein within a couple of hours after training, with some carbs.')}
  const ck=cardioKcal(P),cc=cardioOf(P);if(ck){tips.push(cc.hard5k||cc.int==='hard'&&+cc.mins?'Hard cardio today: have some carbs 1–2 hours before it, and carbs plus protein afterwards.':'Cardio adds about '+ck+' kcal today. Most of it should come back as carbs, not treats.')}
  return{lvl:lvl[0],col:lvl[1],x,tips}}
 
@@ -325,7 +328,7 @@ function vPlan(){const p=S.profile,imp=p.unit==='imperial',lb=r1(p.kg*2.20462),t
  <div class="grid2"><div><label for="sex">Sex</label><select id="sex"><option value="m" ${p.sex==='m'?'selected':''}>Male</option><option value="f" ${p.sex==='f'?'selected':''}>Female</option></select></div><div><label for="age">Age</label><input id="age" type="number" step="any" inputmode="numeric" value="${p.age}"></div></div>
  <div class="grid2"><div><label for="wt">Weight (${imp?'lb':'kg'})</label><input id="wt" type="number" step="any" inputmode="decimal" value="${imp?lb:r1(p.kg)}"></div>${imp?`<div class="grid2"><div><label for="ft">Height ft</label><input id="ft" type="number" step="any" inputmode="numeric" value="${ft}"></div><div><label for="in">in</label><input id="in" type="number" step="any" inputmode="numeric" value="${inch}"></div></div>`:`<div><label for="cm">Height (cm)</label><input id="cm" type="number" step="any" inputmode="decimal" value="${r0(p.cm)}"></div>`}</div>
  <div><label for="act">Everyday activity, not counting shows or gym</label><select id="act">${BASEACT.map(([v,n])=>`<option value="${v}" ${p.base==v?'selected':''}>${n}</option>`).join('')}</select></div>
- <details><summary>Calories burned per show and workout</summary><p class="sm mut" style="margin:0 0 10px">Estimates added on top of your everyday burn. Your Garmin strength sessions came out around 150–320 active kcal. Adjust these if your watch shows something different.</p><div class="grid2">${[['charlie','Charlie (2 h, very physical)'],['agt','AGT (45 min, light)'],['parade','Parade (15–20 min)'],['show','Other show'],['upush','Upper push'],['upull','Upper pull'],['lpush','Lower push'],['lpull','Lower pull'],['cali','Calisthenics'],['step1k','Per 1,000 extra steps'],['light5k','Light 5k'],['hard5k','Hard 5k'],['cmod','Other cardio, per minute']].map(([k,l])=>`<div><label for="b_${k}">${l} (kcal)</label><input id="b_${k}" type="number" step="any" inputmode="numeric" value="${S.burn[k]??''}" placeholder="${k==='step1k'?'auto ('+r0(.5*S.profile.kg)+')':''}"></div>`).join('')}</div></details>
+ <details><summary>Calories burned per show and workout</summary><p class="sm mut" style="margin:0 0 10px">Estimates added on top of your everyday burn. Your Garmin strength sessions came out around 150–320 active kcal. Adjust these if your watch shows something different.</p><div class="grid2">${[['charlie','Charlie (2 h, very physical)'],['agt','AGT (45 min, light)'],['parade','Parade (15–20 min)'],['show','Other show'],['ua','Upper A'],['la','Lower A'],['mob','Mobility + abs'],['ub','Upper B'],['lb','Lower B'],['sharms','Sharms (light)'],['step1k','Per 1,000 extra steps'],['light5k','Light 5k'],['hard5k','Hard 5k'],['cmod','Other cardio, per minute']].map(([k,l])=>`<div><label for="b_${k}">${l} (kcal)</label><input id="b_${k}" type="number" step="any" inputmode="numeric" value="${S.burn[k]??''}" placeholder="${k==='step1k'?'auto ('+r0(.5*S.profile.kg)+')':''}"></div>`).join('')}</div></details>
  <h3 style="margin-top:6px">Calories and protein</h3>
  <div><label for="crate">Cut speed (used when your goal is Cut)</label><select id="crate">${[[.005,'Slow: 0.5% of body weight a week'],[.0075,'Moderate: 0.75% a week'],[.01,'Faster: 1% a week']].map(([v,l])=>`<option value="${v}" ${(p.crate||.0075)==v?'selected':''}>${l} (about ${r1(v*p.kg*2.20462)} lb)</option>`).join('')}</select></div>
  <div><label for="ppl">Protein</label><select id="ppl">${[1,1.1,1.2,1.3].map(v=>`<option value="${v}" ${(+p.ppl||GOALS[p.goal].ppl)==v?'selected':''}>${v} g per lb of body weight (${r0(v*Math.min(p.kg*2.20462,27*(p.cm/100)**2*2.20462))} g)</option>`).join('')}</select></div>
@@ -350,7 +353,7 @@ function vMe(){const p=S.profile,s=stats(),x=xpTotal(),L=level(x);const got=BADG
  <div class="card"><h3>Badges · ${got}/${BADGES.length}</h3><div class="badges" style="margin-top:10px">${BADGES.map(b=>{const g=b[3](s);return`<div class="badge ${g?'got':''}"><svg viewBox="0 0 34 34"><circle cx="17" cy="15" r="12" fill="${g?'#f04a3a':'none'}" stroke="${g?'#f04a3a':'currentColor'}" stroke-width="2"/><path d="M10 25l-3 7 6-2 4 3 4-3 6 2-3-7" fill="none" stroke="currentColor" stroke-width="2"/>${g?'<path d="M11 15l4 4 8-8" stroke="#fff" stroke-width="3" fill="none"/>':''}</svg><b style="display:block">${b[1]}</b><span class="sm mut">${b[2]}</span></div>`}).join('')}</div></div>
  <div class="card"><h3>How to earn XP</h3><p class="sm" style="margin:6px 0 0">Log a food +10 · Hit protein +30 · Eat 2 veg servings +15 · Eat fruit +10 · Finish a challenge +25 · End a day within 10% of your calories +50 · Weigh in +10 · Every 7-day streak +100 · Beat a craving with SOS +20</p></div>
  <div class="card"><h3>Ranks</h3><div class="ladder" style="margin-top:10px">${RANKS.map(([lv,n],i)=>`<div class="${rank(L)===n?'on':''}"><span>${n}</span><span class="num">Level ${lv}${RANKS[i+1]?'–'+(RANKS[i+1][0]-1):'+'}</span></div>`).join('')}</div></div>
- <div class="card"><h3>Weight log</h3><form id="wform" style="display:flex;gap:8px;margin:10px 0"><input id="wIn" type="number" step="any" inputmode="decimal" placeholder="Today’s weight in ${imp?'lb':'kg'}" required><button class="pri" style="flex:none">Log</button></form>${w.length?w.map((e,i)=>{const prev=w[i+1];const dlt=prev?e.kg-prev.kg:0;return`<div class="wl"><span>${esc(pretty(e.d))}</span><span class="num">${wu(e.kg)} <span class="sm mut">${prev?(dlt>0?'+':'')+wu(dlt):''}</span></span></div>`}).join(''):'<p class="sm mut">Weigh in once or twice a week, first thing in the morning, and watch the trend rather than single days.</p>'}</div>
+ <div class="card"><h3>Weight log</h3><form id="wform" style="display:flex;gap:8px;margin:10px 0"><input id="wIn" type="number" step="any" inputmode="decimal" placeholder="Today’s weight in ${imp?'lb':'kg'}" required><button class="pri" style="flex:none">Log</button></form>${w.length?w.map((e,i)=>{const prev=w[i+1];const dlt=prev?e.kg-prev.kg:0;return`<div class="wl"><span>${esc(pretty(e.d))}${e.n?'<br><span class="sm mut">'+esc(e.n)+'</span>':''}</span><span class="num">${wu(e.kg)} <span class="sm mut">${prev?(dlt>0?'+':'')+wu(dlt):''}</span></span></div>`}).join(''):'<p class="sm mut">Weigh in once or twice a week, first thing in the morning, and watch the trend rather than single days.</p>'}</div>
  <div class="card tips"><h3>Staying on course and avoiding binges</h3><ul style="padding-left:20px;margin:10px 0 0">${TIPS.map(t=>`<li><b>${t[0]}</b>${t[1]}</li>`).join('')}</ul></div>
  ${driveCard()}<div class="card stackv"><h3>Sync your devices</h3><p class="sm mut" style="margin:0">Your log is saved on each device. To sync your phone and PC, send your data from one and receive it on the other. It merges the two, so nothing you logged is lost.${S.lastSync?' Last synced '+esc(new Date(S.lastSync).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))+'.':''}</p>
  <div class="grid2"><button class="pri" data-act="sendsync">Send my data</button><button data-act="bakfile">Receive a file</button></div>
@@ -403,7 +406,7 @@ function planCard(){const P=planOf(cur),F=focus(cur),sug=splitFor(cur);
  const chip=(act,v,lab,on)=>`<button data-act="${act}" data-v="${v}" class="${on?'on':''}">${lab}</button>`;
  return`<div class="card plan stackv"><div><h3>${P?'Edit your day':'Plan your day'}</h3><p class="sm mut" style="margin:2px 0 0">Your targets adjust to it. +10 XP</p></div>
  <div><label>Shows</label><div class="chips wrap">${[[0,'Day off'],[1,'1 show'],[2,'2 shows'],[3,'3 shows'],[4,'4 shows']].map(([v,l])=>chip('pshows',v,l,Q.shows===v)).join('')}</div></div>
- <div><label>Gym (your split says ${GYM[sug].toLowerCase()})</label><div class="chips wrap">${Object.entries(GYM).map(([k,l])=>chip('pgym',k,l+(k===sug&&k!=='rest'?' ★':''),Q.gym===k)).join('')}</div></div>
+ <div><label>Gym (your split says ${GYM[sug]})</label><div class="chips wrap">${GYMSEL.map(k=>[k,GYM[k]]).map(([k,l])=>chip('pgym',k,l+(k===sug&&k!=='rest'?' ★':''),Q.gym===k)).join('')}</div></div>
  <div><label>Cardio (pick any)</label><div class="chips wrap">${CARDIO.map(([id,l])=>chip('pcar',id,l,cardioOf(Q)[id])).join('')}</div>
  <div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap"><label for="cmins" style="margin:0">Other cardio</label><input id="cmins" type="number" step="any" inputmode="numeric" placeholder="min" value="${+cardioOf(Q).mins||''}" style="width:84px"><div class="chips">${[['light','Easy'],['mod','Moderate'],['hard','Hard']].map(([v,l])=>chip('pint',v,l,cardioOf(Q).int===v)).join('')}</div></div></div>
  ${timesEditor(Q)}<button class="pri" data-act="plandone" ${Q.shows===null||Q.gym===null?'disabled style="opacity:.5"':''}>Set my day</button></div>`}
@@ -614,6 +617,7 @@ function mergeIn(j){if(!j||!j.log||!j.profile)throw new Error('bad');const del=O
  S.days=theirsNewer?Object.assign({},S.days,j.days||{}):Object.assign({},j.days||{},S.days);S.manual=Object.assign({},j.manual||{},S.manual);
  if(theirsNewer){S.profile=Object.assign({},DEF.profile,j.profile);S.burn=Object.assign({},DEF.burn,j.burn||{});S.setup=S.setup||j.setup}
  S.stats.best=Math.max(S.stats.best||0,(j.stats||{}).best||0);S.stats.sos=Math.max(S.stats.sos||0,(j.stats||{}).sos||0);
+ if(j.train){const D=S.del||{},ids=new Set(S.train.log.map(e=>e.id));for(const e of j.train.log||[])if(!ids.has(e.id)&&!D[e.id])S.train.log.push(e);S.train.log=S.train.log.filter(e=>!D[e.id]);if(theirsNewer){S.train.start=j.train.start||S.train.start;S.train.day=j.train.day}}
  S.lastSync=Date.now();for(let i=0;i<14;i++)evaluate(addDays(today(),-i));save();return add?'Synced! Added '+add+' food'+(add>1?'s':'')+' from your other device':'Synced. Both devices were already up to date'}
 async function sendSync(){S.lastSync=Date.now();save();const txt='LF1:'+JSON.stringify(S),name='legend-foods-sync-'+today()+'.json';
  try{const file=new File([txt],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Legend Foods sync'});toast('Sent. Open it on your other device and tap Receive a file');return}}catch(e){if(e&&e.name==='AbortError')return}
@@ -738,7 +742,7 @@ function vDay(){const P=S.days[cur]||{shows:null,gym:null},T=P.times||{},c=cardi
  $('#app').innerHTML=`<div class="stackv"><div class="datenav"><button data-act="day" data-d="-1" aria-label="Previous day">‹</button><h2>${cur===today()?'Your day':esc(pretty(cur))}</h2><button data-act="day" data-d="1" aria-label="Next day" ${cur>=today()?'disabled style="opacity:.3"':''}>›</button></div>
  <p class="sm mut" style="margin:-6px 0 0;text-align:center">Set it in the morning. Your targets, meal suggestions and timing advice all follow it.</p>${(P.shows===null||P.gym===null)&&S.days[addDays(cur,-1)]&&S.days[addDays(cur,-1)].shows!=null?`<button class="ghost" data-act="copyday" style="width:100%">Same as yesterday</button>`:''}
  <div class="card stackv"><div><h3>Shows</h3><div class="chips wrap" style="margin-top:8px">${[[0,'Day off'],[1,'1 show'],[2,'2 shows'],[3,'3 shows'],[4,'4 shows']].map(([v,l])=>chip('pshows',v,l,P.shows===v)).join('')}</div>${Array.from({length:n},(_,i)=>{const v=(T.shows||[])[i],st=toM(v);return`<div class="crow"><div class="crow-h"><b>Show ${i+1}${stype(P,i)!=='other'?' · '+SHOWT[stype(P,i)].n:''}</b><span class="sm mut" id="until_show${i}">${st!==null?'until about '+fmtT(st+SHOWT[stype(P,i)].dur):''}</span></div><div class="seg" role="group" aria-label="Show ${i+1} type">${['charlie','agt','parade','other'].map(k=>`<button data-act="stype" data-i="${i}" data-v="${k}" class="${stype(P,i)===k?'on':''}">${SHOWT[k].n}</button>`).join('')}</div><div class="sm mut" style="margin-top:-4px">${{charlie:'2 hours, very physical',agt:'45 minutes, not physical',parade:'15–20 minutes on the Royal Promenade, moderately physical',other:'About 1 hour, physical'}[stype(P,i)]}</div><div class="tline"><label for="tm_show${i}">Starts at</label><input id="tm_show${i}" type="time" data-tm="show${i}" value="${esc(v||'')}"></div></div>`}).join('')}</div></div>
- <div class="card stackv"><div><h3>Resistance training</h3><p class="sm mut" style="margin:2px 0 0">Your split says ${GYM[sug].toLowerCase()} today.</p><div class="chips wrap" style="margin-top:8px">${Object.entries(GYM).map(([k,l])=>chip('pgym',k,l+(k===sug&&k!=='rest'?' ★':''),P.gym===k)).join('')}</div>${gymOn?`<div class="crow"><div class="crow-h"><b>${GYM[P.gym]}</b><span class="sm mut" id="until_gym">${toM(T.gym)!==null?'until about '+fmtT(toM(T.gym)+75):''}</span></div><div class="tline"><label for="tm_gym">Starts at</label><input id="tm_gym" type="time" data-tm="gym" value="${esc(T.gym||'')}"></div></div>`:''}</div></div>
+ <div class="card stackv"><div><h3>Resistance training</h3><p class="sm mut" style="margin:2px 0 0">Your split says ${GYM[sug]} today.</p><div class="chips wrap" style="margin-top:8px">${GYMSEL.map(k=>[k,GYM[k]]).map(([k,l])=>chip('pgym',k,l+(k===sug&&k!=='rest'?' ★':''),P.gym===k)).join('')}</div>${gymOn?`<div class="crow"><div class="crow-h"><b>${GYM[P.gym]}</b><span class="sm mut" id="until_gym">${toM(T.gym)!==null?'until about '+fmtT(toM(T.gym)+75):''}</span></div>${TDAYS[P.gym]?'<button class="addm" data-act="gotrain" style="margin-bottom:6px">Open the '+GYM[P.gym]+' workout</button>':''}<div class="tline"><label for="tm_gym">Starts at</label><input id="tm_gym" type="time" data-tm="gym" value="${esc(T.gym||'')}"></div></div>`:''}</div></div>
  <div class="card stackv"><div><h3>Steps</h3><div class="tline" style="margin-top:8px"><input id="stepsIn" type="number" step="any" inputmode="numeric" placeholder="e.g. 20000" value="${stepsOf(P)||''}" data-steps="1" aria-label="Steps today"><span class="sm mut">steps</span></div>
  <div class="chips wrap" style="margin-top:8px">${[8000,10000,12000,15000,20000,25000].map(v=>`<button data-act="psteps" data-v="${v}" class="${stepsOf(P)===v?'on':''}">${v/1000}k</button>`).join('')}</div>
  <p class="sm mut" id="stepsNote" style="margin:8px 0 0">${stepsNote(P)}</p></div></div>
@@ -746,7 +750,137 @@ function vDay(){const P=S.days[cur]||{shows:null,gym:null},T=P.times||{},c=cardi
  <div class="crow"><div class="crow-h"><b>Other cardio</b><div class="tline"><input id="cmins" type="number" step="any" inputmode="numeric" placeholder="0" value="${+c.mins||''}" style="width:72px" aria-label="Minutes"><span class="sm mut">min</span></div></div>${+c.mins>0?`<div class="sm mut" style="margin-bottom:-6px">Intensity</div><div class="seg" role="group" aria-label="Intensity">${[['light','Easy'],['mod','Moderate'],['hard','Hard']].map(([v,l])=>`<button data-act="pint" data-v="${v}" class="${c.int===v?'on':''}">${l}</button>`).join('')}</div>${timing('other','Other cardio')}`:'<div class="sm mut">Bike, swim, stairs, a class… type the minutes.</div>'}</div></div></div>
  <div class="card stackv"><div><h3>Meals today</h3><div class="seg" role="group" aria-label="Meals per day" style="margin-top:8px">${[['3s','3 meals + snack'],['4','4 meals'],['fit','Fit my schedule']].map(([v,l])=>`<button data-act="mmode" data-v="${v}" class="${(P.mealsMode||S.profile.mealsMode||'3s')===v?'on':''}">${l}</button>`).join('')}</div><p class="sm mut" style="margin:8px 0 0">${{'3s':'Breakfast, lunch and dinner timed around your day, plus one easy snack where it helps most.','4':'Four meals spread across the day, timed around training and shows.','fit':'As many small meals and snacks as your schedule calls for.'}[P.mealsMode||S.profile.mealsMode||'3s']}</p></div><div class="tline"><label for="tm_wake" style="font-size:15px;color:var(--ink);font-weight:800;min-width:76px">Wake up</label><input id="tm_wake" type="time" data-tm="wake" value="${esc(T.wake||'08:00')}"></div><div class="tline"><label for="tm_bed" style="font-size:15px;color:var(--ink);font-weight:800;min-width:76px">Bedtime</label><input id="tm_bed" type="time" data-tm="bed" value="${esc(T.bed||'23:00')}"></div><p class="sm mut" style="margin:0">Meals are spread from when you wake up until about 2 hours before bed.</p></div>
  <div id="daysum">${daySummary()}</div><div id="dayTL">${fuelCard()||tlHint()}</div></div>`}
-function render(){header();({today:vToday,day:vDay,add:vAdd,lib:vLib,plan:vPlan,me:vMe})[tab]();}
+
+/* ---------- Training (from the Workout Plan sheet) ---------- */
+const TDAYS={ua:'Upper A',la:'Lower A',mob:'Mobility + abs',ub:'Upper B',lb:'Lower B',sharms:'Sharms (light)'};
+const TDAYK=Object.keys(TDAYS);
+// [day, exercise, sets, rep min, rep max, rest, jump lb, start lb, note, quality-target]
+const TPROG=[
+['ua','Incline DB Press (30°)',3,8,10,'2-3 min',5,65],
+['ua','Single-Arm Cable Pulldown',2,8,10,'2 min',2.5,34],
+['ua','Wide-Grip Cable Row',2,8,10,'2 min',2.5,27.5],
+['ua','Low-to-High Cable Fly',2,8,10,'90 sec',2.5,17.5],
+['ua','Chest Fly',2,8,10,'90 sec',2.5,17.5],
+['ua','Cable Lateral Raise',3,8,10,'60-90 sec',2.5,14],
+['ua','Overhead Cable Tricep Extension',2,8,10,'90 sec',2.5,30],
+['ua','Incline DB Curl',2,8,10,'90 sec',2.5,25],
+['la','Bulgarian Split Squat',3,8,10,'2-3 min',5,50],
+['la','Romanian Deadlift (DB)',2,8,10,'2-3 min',5,55],
+['la','Seated Leg Extension',2,8,10,'90 sec',5,100],
+['la','Standing Calf Raise',2,8,10,'60 sec',10,255],
+['la','Weighted Decline Crunch',2,8,10,'60 sec',2.5,10],
+['la','Ab Crunch',2,8,10,'60 sec',5,62.5],
+['mob','Mobility (hips, T-spine, shoulders)',1,0,0,'-',0,0,'','15 min'],
+['mob','Broad Jump',3,0,0,'90 sec',0,0,'Explosive, land soft','3 reps'],
+['mob','Farmer Carry',3,0,0,'90 sec',0,0,'Heavy DBs, stand tall','40 m'],
+['mob','Reverse Ab Crunch',2,8,10,'60 sec',0,0,'Bodyweight'],
+['mob','Pallof Press (each side)',2,8,10,'60 sec',2.5,15],
+['mob','Hanging Knee Raise',2,8,10,'60 sec',0,0,'Bodyweight'],
+['mob','Walk 8-10k steps',1,0,0,'-',0,0,'','8-10k steps'],
+['ub','Incline Smith/BB Press (30°)',3,8,10,'2-3 min',2.5,35,'Weight per side'],
+['ub','Weighted Pull-Up',2,8,10,'2-3 min',2.5,10,'Added weight'],
+['ub','Seated Cable Row',2,8,10,'2 min',5,90],
+['ub','Pec Deck / Machine Fly',2,8,10,'90 sec',5,130],
+['ub','Cable Lateral Raise (partials)',3,8,10,'60-90 sec',2.5,14],
+['ub','Face Pull',2,8,10,'60-90 sec',2.5,25],
+['ub','Bayesian Curl',2,8,10,'90 sec',2.5,20],
+['ub','Rope Pushdown',2,8,10,'90 sec',2.5,30],
+['lb','Leg Press',3,8,10,'2-3 min',10,200],
+['lb','Hip Thrust',3,8,10,'2-3 min',10,85],
+['lb','Seated Leg Curl',2,8,10,'90 sec',5,85],
+['lb','Standing Calf Raise',2,8,10,'60 sec',10,240],
+['lb','Hanging Leg Raise',2,8,10,'60 sec',0,0,'Bodyweight'],
+['lb','Cable Crunch',2,8,10,'60 sec',5,62.5],
+['sharms','Seated DB Shoulder Press',2,8,10,'2-3 min',5,45],
+['sharms','Preacher Curl',3,8,10,'90 sec',5,35],
+['sharms','Overhead DB Tricep Extension',3,8,10,'90 sec',5,35],
+['sharms','Hammer Curl',3,8,10,'90 sec',5,30],
+['sharms','Rope Pushdown',3,8,10,'90 sec',2.5,32.5],
+['sharms','Cable Lateral Raise',3,8,10,'60-90 sec',2.5,14]
+].map(([day,name,sets,rmin,rmax,rest,jump,w0,note,q])=>({id:day+':'+name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''),day,name,sets,rmin,rmax,rest,jump,w0,note:note||'',q:q||''}));
+const TX=id=>TPROG.find(x=>x.id===id);
+const TWEEKS=[
+['Re-entry','Find working weights. Log every set.','2-3 RIR on every set','Recomp: about 2,250 kcal, 130-145 g protein','Weigh 3-4 mornings. Relaxed photo. Measure arm and waist.'],
+['Re-entry','Add weight wherever every set reached 10 reps.','2 RIR','Recomp: about 2,250 kcal','Weekly average weight'],
+['Build','Beat last week on weight or reps in every exercise.','1-2 RIR. Last isolation set to failure.','Recomp. Adjust by 150 kcal on the 2-week weight trend.','Relaxed photo'],
+['Build','Keep progressing.','1-2 RIR. Last isolation set to failure.','Recomp','Weekly average weight'],
+['Build','Hardest week of the first block.','1-2 RIR. Last isolation set to failure, then 3-5 partials.','Recomp','Photo and measurements'],
+['Deload','Same weights, every exercise cut to 1-2 sets.','3-4 RIR','Maintenance this week (recomp + 250 kcal)','Are the lower abs showing in the relaxed photo?'],
+['Push','Make the week 7 exercise swaps.','2 RIR on new exercises, 1-2 RIR on the rest','Recomp if lower abs are not showing yet, otherwise maintenance','Relaxed photo'],
+['Push','Keep progressing.','1-2 RIR. Last isolation set to failure.','Recomp or maintenance','Weekly average weight'],
+['Push','Keep progressing.','1-2 RIR. Last isolation set to failure.','Maintenance. The cut should be finished.','Photo and measurements'],
+['Push','If thighs still lag, add a 4th set to split squats or leg press.','1-2 RIR. Last isolation set to failure.','Maintenance','Weekly average weight'],
+['Push','Hardest week of the block.','0-1 RIR on isolation, 1 RIR on compounds','Start lean bulk: maintenance + 150 kcal','Relaxed photo'],
+['Deload and test','1-2 sets each. Test one hard set on incline DB press, pull-ups and lateral raise vs week 1.','3-4 RIR, except the test sets','Lean bulk','Final photo and measurements vs week 1. Plan the next block.']];
+const TSWAPS=[['Incline Smith/BB Press (Upper B)','Incline DB Press, neutral grip'],['Single-Arm Cable Pulldown (Upper A)','Neutral-grip Lat Pulldown'],['Low-to-High Cable Fly (Upper A)','Incline DB Fly'],['Cable Lateral Raise (Upper A)','Lean-away DB Lateral Raise'],['Bayesian Curl (Upper B)','Single-arm Cable Curl']];
+function trainSeed(){if(S.train)return;const st='2026-11-29',D={ua:0,la:1,mob:2,ub:3,lb:4,sharms:5};const L=[];
+ const R={'ua:incline-db-press-30':[12,8],'ua:single-arm-cable-pulldown':[10,8],'ua:wide-grip-cable-row':[10,9],'ua:low-to-high-cable-fly':[10,10],'ua:cable-lateral-raise':[14,12],'ua:incline-db-curl':[10,8],'la:ab-crunch':[12,10]};
+ for(const x of TPROG){if(x.q)continue;L.push({id:'seed-'+x.id,ex:x.id,d:addDays(st,D[x.day]),wk:1,w:x.w0,r:R[x.id]||[],n:x.id==='ua:cable-lateral-raise'?'First set at 12.5':'',t:1})}
+ L.push({id:'seed2-ua:cable-lateral-raise',ex:'ua:cable-lateral-raise',d:'2026-12-06',wk:2,w:15,r:[],n:'',t:2});
+ S.train={start:st,log:L,day:null}}
+function seedWeights(){S.seeds=S.seeds||{};if(S.seeds.w1209)return;S.seeds.w1209=1;
+ const W=[['2026-11-02',149.7],['2026-11-18',147.8],['2026-11-21',144.6],['2026-12-09',149.6,'After breakfast and coffee']];
+ for(const [d,lb,n] of W){if(!S.weights.some(x=>x.d===d))S.weights.push(Object.assign({d,kg:lb/2.20462},n?{n}:{}))}
+ const last=S.weights.slice().sort((a,b)=>a.d<b.d?1:-1)[0];if(last&&last.d==='2026-12-09')S.profile.kg=last.kg}
+trainSeed();seedWeights();
+const tWeek=d=>Math.floor((new Date(d+'T12:00')-new Date(S.train.start+'T12:00'))/864e5/7)+1;
+const wl=w=>w?r1(w)+' lb':'BW';
+const e1=(w,r)=>w&&r?w*(1+r/30):0;
+function tHist(id){const del=S.del||{};return (S.train.log||[]).filter(e=>e.ex===id&&!del[e.id]).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:(a.t||0)-(b.t||0))}
+function tNext(x){const H=tHist(x.id),L=H[H.length-1];
+ if(x.q)return{st:'q',lab:'Quality',w:null,msg:'No load target. Move well and stop before form slips.'};
+ const bw=!x.jump&&!x.w0;
+ if(!L)return{st:'log',lab:'Start',w:x.w0,msg:bw?'Bodyweight. Log every set.':'Start at '+wl(x.w0)+' and log every set.'};
+ const reps=(L.r||[]).filter(n=>n>0),w=+L.w||0;
+ if(!reps.length)return{st:'log',lab:'Log reps',w,msg:'Repeat '+wl(w)+' and log every set.',tr:[]};
+ const lo=Math.min(...reps);
+ if(lo>=x.rmax){if(reps.length<x.sets)return{st:'beat',lab:'Finish sets',w,msg:'Every logged set hit '+x.rmax+'. Do all '+x.sets+' sets at '+wl(w)+' before adding weight.'};
+  if(bw)return{st:'up',lab:'Add load',w:0,msg:'Every set hit '+x.rmax+'. Hold a light dumbbell or slow the lowering to 3 sec.'};
+  return{st:'up',lab:'Add weight',w:w+x.jump,msg:'Every set hit '+x.rmax+'. Go up to '+wl(w+x.jump)+', aim for '+x.rmin+'+ reps.'}}
+ const P=H.slice(0,-1).reverse().find(e=>(e.r||[]).some(n=>n>0));
+ if(lo<x.rmin&&P&&Math.min(...P.r.filter(n=>n>0))<x.rmin&&w){const j=x.jump||2.5,nw=Math.max(j,Math.round(w*.925/j)*j);return{st:'down',lab:'Drop weight',w:nw,msg:'Below '+x.rmin+' reps two sessions in a row. Drop to '+wl(nw)+' and build back up.'}}
+ const tr=Array.from({length:x.sets},(_,i)=>reps[i]!=null?Math.min(x.rmax,reps[i]+1):x.rmin);
+ return{st:'beat',lab:'Beat reps',w,msg:'Stay at '+wl(w)+'. Beat '+reps.join(', ')+' by 1 rep.',tr}}
+function spark(vals){if(vals.length<2)return'';const W=260,H=44,mn=Math.min(...vals),mx=Math.max(...vals),rg=mx-mn||1;const pts=vals.map((v,i)=>[r1(i/(vals.length-1)*(W-8)+4),r1(H-6-(v-mn)/rg*(H-12))]);
+ return`<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" role="img" aria-label="Estimated max trend"><polyline points="${pts.map(p=>p.join(',')).join(' ')}" fill="none" stroke="var(--acc)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>${pts.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="var(--acc)"/>`).join('')}</svg>`}
+function trainDayFor(d){const P=planOf(d);if(P&&TDAYS[P.gym])return P.gym;const s=splitFor(d);return TDAYS[s]?s:null}
+function exCard(x){const N=tNext(x),H=tHist(x.id),todayE=H.filter(e=>e.d===cur),last=H.filter(e=>e.d<cur).slice(-1)[0];
+ const pill={up:'#1f8a4c',down:'#c2410c',beat:'var(--sea)',log:'var(--mut)',q:'var(--mut)'}[N.st];
+ const plan=x.q?x.sets+' × '+x.q+(x.rest!=='-'?' · rest '+x.rest:''):x.sets+' × '+x.rmin+'-'+x.rmax+' · rest '+x.rest;
+ const best=H.reduce((b,e)=>Math.max(b,...(e.r||[]).map(r=>e1(+e.w,r))),0);
+ const ses=H.filter(e=>(e.r||[]).some(n=>n>0));
+ const form=x.q?`<div class="tlog"><button class="addm" data-act="tdone" data-id="${x.id}">${todayE.length?'Done ✓':'Mark done'}</button></div>`:
+ `<div class="tlog"><div><label for="tw_${x.id}" class="sm mut">lb${x.note?' ('+esc(x.note.toLowerCase())+')':''}</label><input id="tw_${x.id}" type="number" step="any" inputmode="decimal" value="${N.w||''}" placeholder="${N.w?'':'BW'}"></div>${Array.from({length:x.sets},(_,i)=>`<div><label for="tr_${x.id}_${i}" class="sm mut">Set ${i+1}</label><input id="tr_${x.id}_${i}" type="number" inputmode="numeric" placeholder="${N.tr&&N.tr[i]?N.tr[i]:x.rmin+'+'}"></div>`).join('')}<button class="pri" data-act="tsave" data-id="${x.id}">Save</button></div>`;
+ return`<div class="card tex"><div style="display:flex;gap:8px;align-items:flex-start"><div style="flex:1;min-width:0"><b>${esc(x.name)}</b><div class="sm mut">${plan}</div></div><span class="pill" style="background:${pill}">${N.lab}</span></div>
+ ${x.q?`<p class="sm" style="margin:8px 0 0">${x.note?esc(x.note)+'. ':''}${N.msg}</p>`:`<div class="tnext"><div><span class="sm mut">Next</span><b class="num">${N.w?wl(N.w):(x.w0||x.jump?'—':'BW')}</b></div><div class="sm" style="flex:1">${esc(N.msg)}${N.tr&&N.tr.length?'<br><span class="mut">Targets: '+N.tr.join(', ')+'</span>':''}</div></div>
+ <div class="sm mut" style="margin-top:6px">Last: ${last?esc(wl(+last.w))+((last.r||[]).length?' × '+last.r.join(', '):'')+' · week '+last.wk:'nothing logged yet'}${best?' · best est. max '+r0(best)+' lb':''}</div>`}
+ ${todayE.length?`<div class="tday">${todayE.map(e=>`<div><span>Today: ${x.q?'done':esc(wl(+e.w))+((e.r||[]).length?' × '+e.r.join(', '):'')}</span><button class="ghost sm" data-act="tdel" data-id="${e.id}">Undo</button></div>`).join('')}</div>`:''}
+ ${form}
+ ${ses.length>0&&!x.q?`<details><summary class="sm">History (${H.length})</summary>${spark(ses.map(e=>Math.max(...e.r.map(r=>e1(+e.w,r)))))}${H.slice().reverse().map(e=>`<div class="wl"><span>${esc(pretty(e.d))} · wk ${e.wk}</span><span class="num">${esc(wl(+e.w))}${(e.r||[]).length?' × '+e.r.join(', '):''}${(e.r||[]).length?' <span class="sm mut">~'+r0(Math.max(...e.r.map(r=>e1(+e.w,r))))+'</span>':''}</span></div>`).join('')}</details>`:''}
+ </div>`}
+function vTrain(){const wk=tWeek(cur),W=TWEEKS[Math.min(Math.max(wk,1),12)-1],sug=trainDayFor(cur),day=S.train.day&&TDAYS[S.train.day]?S.train.day:(sug||'ua');
+ const done=new Set((S.train.log||[]).filter(e=>e.d===cur&&!(S.del||{})[e.id]).map(e=>e.ex));
+ const ex=TPROG.filter(x=>x.day===day);const nd=ex.filter(x=>done.has(x.id)).length;
+ const lifts=TPROG.filter(x=>!x.q&&(x.w0||x.jump));
+ const allRows=lifts.map(x=>{const H=tHist(x.id),f=H[0],l=H[H.length-1],N=tNext(x);return`<tr><td>${esc(TDAYS[x.day].split(' (')[0])}</td><td>${esc(x.name)}</td><td class="num">${f?wl(+f.w):'—'}</td><td class="num">${l?wl(+l.w):'—'}</td><td class="num">${f&&l?((l.w-f.w)>0?'+':'')+r1(l.w-f.w):''}</td><td class="num"><b>${N.w?wl(N.w):'—'}</b></td></tr>`}).join('');
+ const lw=S.weights.slice().sort((a,b)=>a.d<b.d?1:-1)[0];
+ $('#app').innerHTML=`<div class="stackv"><div class="datenav"><button data-act="day" data-d="-1" aria-label="Previous day">‹</button><h2>${cur===today()?'Training':esc(pretty(cur))}</h2><button data-act="day" data-d="1" aria-label="Next day" ${cur>=today()?'disabled style="opacity:.3"':''}>›</button></div>
+ <div class="card coll ${shut('tweek')}">${collh('tweek',`<div class="sm mut">Week ${wk}${wk>12?' (block done)':''} of 12 · ${esc(W[0])}</div><h3>${esc(W[1])}</h3>`)}<div class="collb"><ul class="ft" style="margin-top:4px"><li><b>Effort:</b> ${esc(W[2])}</li><li><b>Diet:</b> ${esc(W[3])}</li><li><b>Check-in:</b> ${esc(W[4])}</li>${lw?`<li><b>Body weight:</b> ${r1(lw.kg*2.20462)} lb on ${esc(pretty(lw.d))}${lw.n?' ('+esc(lw.n.toLowerCase())+', reads high)':''}</li>`:''}</ul>
+ <div style="display:flex;gap:8px;align-items:center;margin-top:8px"><span class="sm mut" style="flex:1">Wrong week?</span><button class="ghost" style="min-height:36px;padding:4px 12px;font-size:14px" data-act="twk" data-d="-1">Week −1</button><button class="ghost" style="min-height:36px;padding:4px 12px;font-size:14px" data-act="twk" data-d="1">Week +1</button></div>
+ <details><summary class="sm">Full 12-week plan and rules</summary>${TWEEKS.map((w,i)=>`<div class="wl" style="${i+1===wk?'font-weight:800':''}"><span>${i+1}. ${esc(w[0])}</span><span class="sm" style="text-align:end;max-width:65%">${esc(w[1])}</span></div>`).join('')}
+ <p class="sm" style="margin:10px 0 4px"><b>Progression rules</b></p><ul class="ft" style="margin-top:0"><li>Every set reaches 10 reps: add the smallest jump next session.</li><li>Reps fall below 8 two sessions in a row: drop the weight 5-10% and build back.</li><li>Lifts drop for 2 weeks, joints ache, or a heavy show week: deload early.</li><li>Rest: compounds 2-3 min, isolation 60-90 sec, abs and calves 60 sec.</li><li>Arms: last set to failure, then 3-5 partials in the stretch.</li></ul>
+ <p class="sm" style="margin:10px 0 4px"><b>Week 7 swaps</b></p><ul class="ft" style="margin-top:0">${TSWAPS.map(s=>`<li>${esc(s[0])} → ${esc(s[1])}</li>`).join('')}</ul></details></div></div>
+ <div class="chips wrap">${TDAYK.map(k=>`<button data-act="tday" data-v="${k}" class="${k===day?'on':''}">${TDAYS[k]}${k===sug?' ★':''}</button>`).join('')}</div>
+ <p class="sm mut" style="margin:0">${sug?'★ Your split says '+TDAYS[sug]+(cur===today()?' today':' this day')+'.':'Rest day on your split. Pick a workout if you trained anyway.'} ${nd?nd+' of '+ex.length+' done.':''}</p>
+ ${ex.map(exCard).join('')}
+ <div class="card coll ${shut('tall')}">${collh('tall','<h3>All lifts</h3><div class="sm mut">Start, latest and next weight for every exercise</div>')}<div class="collb"><div style="overflow-x:auto"><table class="ttab"><thead><tr><th>Day</th><th>Lift</th><th>Start</th><th>Latest</th><th>±</th><th>Next</th></tr></thead><tbody>${allRows}</tbody></table></div><p class="sm mut">Imported from your Workout Plan sheet. New sets you save here live in the app and sync with your other devices.</p></div></div>
+ </div>`}
+function tSave(id){const x=TX(id);if(!x)return;let w=parseFloat((document.getElementById('tw_'+id)||{}).value);if(isNaN(w))w=0;const r=[];for(let i=0;i<x.sets;i++){const v=parseInt((document.getElementById('tr_'+id+'_'+i)||{}).value);if(v>0)r.push(v)}
+ if(!r.length){toast('Enter the reps for at least one set');return}
+ const N=tNext(x);S.train.log.push({id:'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),ex:id,d:cur,wk:tWeek(cur),w,r,t:Date.now()});award('train:'+cur,15);
+ save();const y=scrollY;vTrain();scrollTo(0,y);const lo=Math.min(...r);toast(lo>=x.rmax&&r.length>=x.sets?'Every set hit '+x.rmax+'. Add weight next time':N.st==='beat'&&N.tr&&r.every((n,i)=>n>=(N.tr[i]||0))?'Beat last time. Nice work':'Saved '+x.name)}
+
+function render(){header();({today:vToday,day:vDay,add:vAdd,lib:vLib,plan:vPlan,me:vMe,train:vTrain})[tab]();}
 function go(t){tab=t;openFood=null;$('#app').innerHTML='';render();scrollTo(0,0)}
 
 $('#hAv').addEventListener('click',()=>go('me'));
@@ -763,6 +897,12 @@ app.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)re
  else if(a==='pshows'||a==='pgym'||a==='pcar'||a==='pint'){const P=S.days[cur]=S.days[cur]||{shows:null,gym:null};const c=P.cardio=cardioOf(P);delete P.run;if(a==='pshows')P.shows=+b.dataset.v;else if(a==='pgym')P.gym=b.dataset.v;else if(a==='pcar'){c[b.dataset.v]=!c[b.dataset.v];if(b.dataset.v==='hard5k'&&c.hard5k)c.light5k=false;if(b.dataset.v==='light5k'&&c.light5k)c.hard5k=false}else c.int=b.dataset.v;if(P.shows!==null&&P.gym!==null){award('plan:'+cur,10);evaluate(cur)}save();if(tab==='day')vDay();else vToday()}
  else if(a==='tafter'){const P=S.days[cur]=S.days[cur]||{shows:null,gym:null};const T=P.times=P.times||{};const af=T.afterK=T.afterK||{};af[b.dataset.k]=b.dataset.on==='1';delete T.after;save();vDay()}
  else if(a==='goday'){go('day')}
+ else if(a==='gotrain'){go('train')}
+ else if(a==='tday'){S.train.day=b.dataset.v;save();const y=scrollY;vTrain();scrollTo(0,y)}
+ else if(a==='twk'){S.train.start=addDays(S.train.start,-7*(+b.dataset.d));save();vTrain()}
+ else if(a==='tsave'){tSave(id)}
+ else if(a==='tdone'){const e=S.train.log.find(e=>e.ex===id&&e.d===cur&&!(S.del||{})[e.id]);if(e){(S.del=S.del||{})[e.id]=1;S.train.log=S.train.log.filter(z=>z!==e)}else{S.train.log.push({id:'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),ex:id,d:cur,wk:tWeek(cur),w:0,r:[],t:Date.now()});award('train:'+cur,15)}save();const y=scrollY;vTrain();scrollTo(0,y)}
+ else if(a==='tdel'){(S.del=S.del||{})[id]=1;S.train.log=S.train.log.filter(z=>z.id!==id);save();const y=scrollY;vTrain();scrollTo(0,y);toast('Removed')}
  else if(a==='reqdel'){S.requests=(S.requests||[]).filter(r=>r.id!==id);(S.del=S.del||{})[id]=1;save();const y=scrollY;render();scrollTo(0,y)}
  else if(a==='reqsend'){const open=(S.requests||[]).filter(r=>!reqDone(r));if(!open.length)return;const txt='Legend Foods: please add these foods\n'+open.map(r=>'- '+r.text).join('\n');open.forEach(r=>r.sent=true);save();(async()=>{let ok=false;try{await navigator.clipboard.writeText(txt);ok=true}catch(_){}const y=scrollY;render();scrollTo(0,y);const o=$('#reqOut');if(o){o.innerHTML=`<p class="sm" style="margin:8px 0 4px;font-weight:700">${ok?'Copied! Paste it in your chat with Claude.':'Copy this and paste it in your chat with Claude:'}</p><textarea readonly style="min-height:90px"></textarea>`;o.querySelector('textarea').value=txt}toast(ok?'Copied. Paste it in your Claude chat':'Copy the text below')})()}
  else if(a==='psteps'){const P=S.days[cur]=S.days[cur]||{shows:null,gym:null};P.stepsN=+b.dataset.v;evaluate(cur);save();const y=scrollY;vDay();scrollTo(0,y)}
