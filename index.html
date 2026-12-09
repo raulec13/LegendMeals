@@ -616,7 +616,7 @@ function mergeIn(j){if(!j||!j.log||!j.profile)throw new Error('bad');const del=O
  S.fav=[...new Set([...(S.fav||[]),...(j.fav||[])])];{const rid=new Set((S.requests||[]).map(r=>r.id));S.requests=(S.requests||[]).concat((j.requests||[]).filter(r=>!rid.has(r.id))).filter(r=>!del[r.id])}{const mids=new Set((S.meals||[]).map(m=>m.id));S.meals=(S.meals||[]).concat((j.meals||[]).filter(m=>!mids.has(m.id))).filter(m=>!del[m.id]);if(theirsNewer&&j.pool)S.pool=j.pool;else S.pool=S.pool||j.pool||{};if(theirsNewer&&j.locks)S.locks=j.locks;else S.locks=S.locks||j.locks||{};if(theirsNewer&&j.favPool)S.favPool=j.favPool;else S.favPool=Object.assign({},j.favPool||{},S.favPool||{})}S.recent=[...new Set([...(theirsNewer?j.recent||[]:S.recent||[]),...(theirsNewer?S.recent||[]:j.recent||[])])].slice(0,10);
  const W={};for(const w of (theirsNewer?S.weights:j.weights)||[])W[w.d]=w;for(const w of (theirsNewer?j.weights:S.weights)||[])W[w.d]=w;S.weights=Object.values(W);
  S.days=theirsNewer?Object.assign({},S.days,j.days||{}):Object.assign({},j.days||{},S.days);S.manual=Object.assign({},j.manual||{},S.manual);
- if(theirsNewer){S.profile=Object.assign({},DEF.profile,j.profile);S.burn=Object.assign({},DEF.burn,j.burn||{});S.setup=S.setup||j.setup}
+ if(theirsNewer){const av=S.profile.avatar;S.profile=Object.assign({},DEF.profile,j.profile);if(!S.profile.avatar&&av)S.profile.avatar=av;S.burn=Object.assign({},DEF.burn,j.burn||{});S.setup=S.setup||j.setup}
  S.stats.best=Math.max(S.stats.best||0,(j.stats||{}).best||0);S.stats.sos=Math.max(S.stats.sos||0,(j.stats||{}).sos||0);
  if(j.train){const D=S.del||{},ids=new Set(S.train.log.map(e=>e.id));for(const e of j.train.log||[])if(!ids.has(e.id)&&!D[e.id])S.train.log.push(e);S.train.log=S.train.log.filter(e=>!D[e.id]);if(theirsNewer){S.train.start=j.train.start||S.train.start;S.train.day=j.train.day}}
  S.lastSync=Date.now();for(let i=0;i<14;i++)evaluate(addDays(today(),-i));save();return add?'Synced! Added '+add+' food'+(add>1?'s':'')+' from your other device':'Synced. Both devices were already up to date'}
@@ -627,7 +627,8 @@ async function sendSync(){S.lastSync=Date.now();save();const txt='LF1:'+JSON.str
 /* ---- Google Drive sync ---- */
 const DEFAULT_CID='958094804886-stilfqcp9ookm9237t412rnh09fnsdm3.apps.googleusercontent.com';
 const DRIVE_OK=/github\.io$/.test(location.hostname)||/^localhost$|^127\./.test(location.hostname);
-const DMETA='lf-drive',FNAME='Legend Foods sync.json',SCOPE='https://www.googleapis.com/auth/drive.file';
+const DMETA='lf-drive',FNAME='Legend Foods sync.json',SCOPE='https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/drive.readonly',HUBF='Legend Foods hub sync.json';
+const forCloud=()=>{const c=JSON.parse(JSON.stringify(S));if(c.profile)c.profile.avatar='';return JSON.stringify(c)};
 function meta(){let m={};try{m=JSON.parse(localStorage.getItem(DMETA))||{}}catch(e){}if(!m.cid&&DEFAULT_CID)m.cid=DEFAULT_CID;if(m.auto===undefined)m.auto=true;return m}
 function setMeta(x){try{localStorage.setItem(DMETA,JSON.stringify(Object.assign(meta(),x)))}catch(e){}}
 const tokenOk=()=>{const m=meta();return !!(m.on&&m.tok&&m.exp>Date.now()+30000)};
@@ -651,13 +652,16 @@ async function driveSync(loud){if(syncing)return;if(!DRIVE_OK||!meta().on)return
  try{let id=await findFile(),txt=null;
   if(id){try{txt=await (await gfetch(`https://www.googleapis.com/drive/v3/files/${id}?alt=media`)).text()}catch(e){if(e.message==='http404'){setMeta({fid:null});id=null}else throw e}}
   if(txt&&txt.trim()){const before=JSON.stringify(S.log).length;mergeIn(JSON.parse(txt.replace(/^LF1:/,'')));changed=JSON.stringify(S.log).length!==before}
-  const body=JSON.stringify(S);
+  try{const q=encodeURIComponent(`name='${HUBF}' and trashed=false`);const r=await (await gfetch('https://www.googleapis.com/drive/v3/files?spaces=drive&orderBy=modifiedTime%20desc&pageSize=1&fields=files(id,modifiedTime)&q='+q)).json();const h=r.files&&r.files[0];
+   if(h&&Date.parse(h.modifiedTime)>(meta().hubSeen||0)){const ht=await (await gfetch(`https://www.googleapis.com/drive/v3/files/${h.id}?alt=media`)).text();const before=JSON.stringify(S.log).length;mergeIn(JSON.parse(ht));if(JSON.stringify(S.log).length!==before)changed=1;setMeta({hubSeen:Date.parse(h.modifiedTime)})}}catch(e){if(e.message==='auth')throw e}
+  const body=forCloud();
   if(id)await gfetch(`https://www.googleapis.com/upload/drive/v3/files/${id}?uploadType=media`,{method:'PATCH',headers:{'Content-Type':'application/json'},body});
   else{const bd='lf'+Date.now(),mp=`--${bd}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({name:FNAME,mimeType:'application/json',description:'Legend Foods data. The app reads and writes this file to sync your devices.'})}\r\n--${bd}\r\nContent-Type: application/json\r\n\r\n${body}\r\n--${bd}--`;
    const r=await (await gfetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+bd},body:mp})).json();setMeta({fid:r.id})}
   setMeta({last:Date.now()});S.lastSync=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}setCloud('ok');if(loud)toast('Synced with Google Drive');if(changed&&(tab==='today'||tab==='me'))render();else if(tab==='me')render()}
  catch(e){setCloud(e.message==='auth'?'tap':'err');if(loud)toast(e.message==='auth'?'Google sign-in expired. Tap the cloud to reconnect':'Sync failed. Check your connection and try again')}
  finally{syncing=false}}
+if(DRIVE_OK)setInterval(()=>{if(document.visibilityState==='visible'&&navigator.onLine&&tokenOk())driveSync(false)},5*60000);
 function schedSync(){if(syncing||!DRIVE_OK)return;const m=meta();if(!m.on||!tokenOk())return;clearTimeout(syncT);syncT=setTimeout(()=>driveSync(false),4000)}
 function driveCard(){if(!DRIVE_OK)return'';const m=meta(),ago=m.last?new Date(m.last).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'never';
  if(!m.cid)return`<div class="card stackv"><h3>Google Drive sync</h3><p class="sm mut" style="margin:0">Sync automatically between your phone and PC through your own Google Drive. It needs a one-time setup: paste the Client ID from your Google Cloud project here.</p><input id="dcidIn" placeholder="1234…apps.googleusercontent.com" autocomplete="off"><button class="pri" data-act="dcid">Save Client ID</button></div>`;
