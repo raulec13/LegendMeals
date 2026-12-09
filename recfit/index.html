@@ -59,6 +59,7 @@ main{padding-block:10px 40px}
 .kpi b{display:block;font:400 30px/1 var(--disp);font-weight:800}
 .kpi span{font-size:13px;color:var(--mute);display:block;margin-top:4px;line-height:1.25}
 .kpi.hot b{color:var(--red)}
+.kpis>p{grid-column:1/-1;margin:0}
 .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:18px}
 .app{display:flex;flex-direction:column;align-items:flex-start;gap:9px;padding:14px;border-radius:20px;background:var(--tile);color:var(--ink);text-decoration:none;min-height:122px}
 .app:active{transform:scale(.97)}
@@ -368,7 +369,7 @@ function renderLive(){const g=L&&L.garmin,ins=L&&L.insta;const st=L?`Live data f
     const bb=g.bb7||[];if(bb.length)$("b-bb").innerHTML=bb.map((p,i)=>{const last=i===bb.length-1,lo=+p.lowest||0,hi=+p.highest||0;return `<div class="bbrow${last?" now":""}"><span>${last?"Today":esc(new Date(p.date+"T12:00").toLocaleDateString(undefined,{weekday:"short"}))}</span><span class="bbtrack"><i style="left:${lo}%;width:${Math.max(2,hi-lo)}%"></i></span><b>${hi}</b></div>`}).join("");
     const a=g.acts||[];if(a.length)$("b-acts").innerHTML=a.map(x=>`<tr><td>${esc(new Date(String(x.date).replace(" ","T")).toLocaleDateString(undefined,{month:"short",day:"numeric"}))}</td><td>${esc(String(x.type||"").replace(/_/g," "))}</td><td class="n">${esc(Math.round(x.duration_min||0))}</td><td class="n">${esc(x.distance_km??"")}</td><td class="n">${esc(x.avg_hr??"")}</td></tr>`).join("");}
   if(ins){const u=ins.user||{};if(u.username){$("i-lead").textContent=`@${u.username} · ${Number(u.followers||0).toLocaleString()} followers · ${u.media} posts`;setStat("insta",`${Number(u.followers||0).toLocaleString()} followers`);}
-    $("i-kpis").innerHTML=(ins.week||[]).filter(m=>m.v!=null).slice(0,6).map((m,i)=>`<div class="kpi${i===0?" hot":""}"><b>${esc(Number(m.v).toLocaleString())}</b><span>${esc(m.name)}, 7 days</span></div>`).join("")||`<p class="note">Insights weren't available in the last sync.</p>`;
+    $("i-kpis").innerHTML=(ins.week||[]).filter(m=>m.v!=null).slice(0,6).map((m,i)=>`<div class="kpi${i===0?" hot":""}"><b>${esc(Number(m.v).toLocaleString())}</b><span>${esc(m.name)}, 7 days</span></div>`).join("")||`<p class="note">7-day insights will show after Instagram's daily limit resets.</p>`;
     $("i-posts").innerHTML=(ins.posts||[]).map(x=>{const link=String(x.link||"").startsWith("https://")?x.link:"";const cap=esc(String(x.c||"Post").split("\n")[0].slice(0,64));return `<tr><td>${link?`<a href="${esc(link)}">${cap}</a>`:cap}<div class="note">${esc(x.at?new Date(x.at).toLocaleDateString(undefined,{month:"short",day:"numeric"}):"")}</div></td><td class="n">${esc(x.likes??"–")}</td><td class="n">${esc(x.comments??"–")}</td></tr>`}).join("")||`<tr><td colspan="3" class="note">No posts in the last sync.</td></tr>`;}
   const ai=L&&L.ai;const put=(id,t)=>{if(t)$(id).textContent=t;};if(ai){put("ai-brief",ai.brief);put("ai-plan",ai.plan);put("ai-ig",ai.ig);put("ai-do",ai.doToday);
     const when=ai.at?`Written ${ago(ai.at)}`:"";$("ai-brief-at").textContent=when;$("ai-do-at").textContent=when;if(ai.doToday)setStat("do","Fresh ideas ready");}
