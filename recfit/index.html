@@ -28,6 +28,12 @@ body{font:16px/1.55 Inter,-apple-system,system-ui,sans-serif;overflow-x:clip;pad
 .logo em{font-style:normal;color:var(--red)}
 .sp{flex:1}
 .iconbtn{width:44px;height:44px;border-radius:12px;border:0;background:transparent;color:var(--ink);display:grid;place-items:center;cursor:pointer}
+.livebtn{font:600 13px Inter,-apple-system,sans-serif;min-height:34px;padding:0 12px;gap:6px;text-decoration:none}
+.livebtn i{width:8px;height:8px;border-radius:50%;background:#fff;animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.35}}
+@media(prefers-reduced-motion:reduce){.livebtn i{animation:none}}
+.liveband{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:color-mix(in srgb,var(--red) 16%,var(--card));border-radius:20px;padding:16px 18px;margin-top:14px}
+.switch{display:flex;gap:10px;align-items:center;font-size:14px;color:var(--mute);margin:0;cursor:pointer}.switch input{width:20px;height:20px;accent-color:var(--red)}
 .off{font-size:12px;font-weight:600;color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:3px 10px}
 h1,h2,h3{margin:0;line-height:1.05}
 h1{font:400 clamp(32px,8vw,48px)/1.02 var(--disp);font-weight:800;text-transform:uppercase}
@@ -89,6 +95,7 @@ label{font-size:14px;font-weight:600;display:block;margin-bottom:5px}
   <a class="logo" href="#home" aria-label="RecFit home"><i></i><span>REC<em>FIT</em></span></a>
   <span class="sp"></span>
   <span class="off" id="net" hidden>Offline</span>
+  <a class="btn livebtn" id="livetop" hidden><i></i>Live</a>
   <button class="iconbtn" id="menubtn" aria-label="Open menu"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
 </div></header>
 <div class="scrim" id="scrim" hidden></div>
@@ -113,6 +120,10 @@ label{font-size:14px;font-weight:600;display:block;margin-bottom:5px}
       <div class="kpi"><b id="k-run">0/8</b><span>Run of show</span></div>
       <div class="kpi"><b id="k-pt">0/11</b><span>Trainer path</span></div>
     </div>
+  </div>
+  <div class="liveband" id="liveband" hidden>
+    <div><b>You're online</b><div class="note">Garmin, Instagram, Optimize and AI suggestions are ready in the live hub.</div></div>
+    <div class="row"><a class="btn" id="liveopen">Open live hub</a><label class="switch"><input type="checkbox" id="liveauto">Open it automatically on wifi</label></div>
   </div>
   <div class="grid" id="apps"></div>
 </section>
@@ -200,7 +211,7 @@ trainer:'<circle cx="12" cy="9" r="5"/><path d="M9 13.5L8 21l4-2 4 2-1-7.5"/>',
 home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>'};
 const svg=(k,n=24)=>`<svg width="${n}" height="${n}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${I[k]}</svg>`;
 /* [key, label, sub, red, external link] */
-const VIEWS=[["today","Today","Run of show",1],["todo","To-do","Your tasks",1],["fuel","Fuel","Food log + lifts",1,"../"],["live","Live hub","Garmin, Instagram, AI",0,HUB],["ideas","Content","Idea bank",0],["money","Money","Savings goal",0],["trainer","Trainer path","Next steps",1],["news","Fitness news","Saved stories",0]];
+const VIEWS=[["today","Today","Run of show",1],["todo","To-do","Your tasks",1],["fuel","Fuel","Food log + lifts",1,"../"],["live","Live hub","Garmin, Instagram, AI",1,HUB],["ideas","Content","Idea bank",0],["money","Money","Savings goal",0],["trainer","Trainer path","Next steps",1],["news","Fitness news","Saved stories",0]];
 const RUN=[["brief","Read the morning brief","Check energy and calendar before planning"],["move","Train or move","Lift, or a recovery walk if battery is low"],["fuel","Log your food","Hit your protein before dinner"],["create","Create one piece of content","Film, write or edit from your idea bank"],["coach","One step on the trainer path","Study, outreach or a client touchpoint"],["money","Two-minute money check","Spending, savings goal, any invoices"],["voice","Voice and craft","Warm-ups, rehearsal or audition prep"],["reflect","Wind down","Note one win; aim for bed on time"]];
 const PT=[["cpr","Keep CPR/AED current","Required for NASM renewal and most gyms. American Heart Association or Red Cross courses count."],["insure","Get liability insurance","Professional liability cover protects you once you train anyone, in a gym, online or on a ship."],["recert","Map your recertification","NASM-CPT renews every two years with 2.0 approved CEUs, 0.1 of them from CPR/AED. Check your date in the NASM portal."],["niche","Define your niche offer","Performers who lift: strength and physique for the stage without losing mobility or voice."],["spec","Add a specialization","Corrective Exercise (CES) fits mobility-first performers; PES or CNC also earn CEUs."],["hours","Get coaching reps","Floor hours at a gym, a ship's fitness team, or 3 free trial clients for skill and testimonials."],["system","Build your coaching system","Intake form, assessment, program template, check-in routine and a way to take payment."],["price","Set packages and prices","Research local and online rates, then set 2 or 3 tiers: in-person, online monthly, stage-prep block."],["first5","Land your first 5 paying clients","Instagram, cast and crew networks, referrals. Ask each for a review after 4 weeks."],["business","Set up the business side","Separate account for coaching income, track expenses, set aside tax money. Ask a tax pro about structure."],["scale","Scale","Group programs, a digital program for performers, or workshops for theatre schools and cruise lines."]];
 const NEWS=[["ACSM's top fitness trend for 2027 is wearable technology","Mobile exercise apps came second, and balance, flow and core strength third."],["Traditional strength training holds a top-five spot for 2027","Also listed: older adults, weight management, group classes, data-driven training, mental health and influencer-led programs."],["New resistance training guidelines put consistency over perfection","ACSM's March 2026 position stand: any lifting helps, aim for all major muscle groups twice a week, adherence beats rigid programs."],["Influencer-led fitness is now an industry trend","ACSM lists influencer and ambassador programs in its 2027 top ten."],["NASM recertification rules","Every two years: 2.0 CEUs including CPR/AED, uploaded to the recertification portal."]];
@@ -217,8 +228,8 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 function toast(t){const e=$("toast");e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,2200);}
 
 /* shell */
-$("apps").innerHTML=VIEWS.map(([k,l,d,r,href])=>`<a class="app${r?" red":""}" href="${href?esc(href):"#"+k}"${href&&href.startsWith("http")?' target="_blank" rel="noopener"':""}><span class="ico">${svg(k==="live"?"live":k)}</span><b>${l}</b><small id="s-${k}">${d}</small></a>`).join("");
-$("drawerlist").innerHTML=`<a href="#home" data-k="home"><span class="ico">${svg("home",20)}</span>Home</a>`+VIEWS.map(([k,l,,,href])=>`<a href="${href?esc(href):"#"+k}" data-k="${k}"${href&&href.startsWith("http")?' target="_blank" rel="noopener"':""}><span class="ico">${svg(k,20)}</span>${l}</a>`).join("");
+$("apps").innerHTML=VIEWS.map(([k,l,d,r,href])=>`<a class="app${r?" red":""}" href="${href?esc(href):"#"+k}"${k==="live"?' data-live="1"':""}><span class="ico">${svg(k)}</span><b>${l}</b><small id="s-${k}">${d}</small></a>`).join("");
+$("drawerlist").innerHTML=`<a href="#home" data-k="home"><span class="ico">${svg("home",20)}</span>Home</a>`+VIEWS.map(([k,l,,,href])=>`<a href="${href?esc(href):"#"+k}" data-k="${k}"${k==="live"?' data-live="1"':""}><span class="ico">${svg(k,20)}</span>${l}</a>`).join("");
 VIEWS.filter(v=>!v[4]).forEach(([k,l,,r])=>{const s=document.querySelector(`section[data-v="${k}"]`);s.insertAdjacentHTML("afterbegin",`<div class="sechead"><span class="ico" style="${r?"background:var(--red);color:#fff":""}">${svg(k)}</span><h2>${l}</h2></div>`);});
 const setStat=(k,t)=>{const e=$("s-"+k);if(e)e.textContent=t;};
 function menu(o){$("drawer").hidden=$("scrim").hidden=!o;}
@@ -229,8 +240,18 @@ function show(){const h=(location.hash||"#home").slice(1);const k=VIEWS.some(v=>
   document.querySelectorAll("#drawerlist a").forEach(a=>a.dataset.k===k?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"));
   $("back").hidden=k==="home";menu(false);scrollTo(0,0);}
 addEventListener("hashchange",show);
-function net(){$("net").hidden=navigator.onLine;setStat("live",navigator.onLine?"Garmin, Instagram, AI":"Needs internet");setStat("fuel","Food log + lifts");}
-addEventListener("online",net);addEventListener("offline",net);
+/* live hub: shown whenever there is real internet, hidden offline */
+let online=navigator.onLine;
+async function reallyOnline(){if(!navigator.onLine)return false;try{const c=new AbortController(),t=setTimeout(()=>c.abort(),3500);const r=await fetch("manifest.webmanifest?ping="+Date.now(),{cache:"no-store",signal:c.signal});clearTimeout(t);return r.ok;}catch(e){return false;}}
+let autoPref=false;try{autoPref=localStorage.getItem("recfit-liveauto")==="1"}catch(e){}
+$("liveauto").checked=autoPref;$("liveauto").onchange=e=>{autoPref=e.target.checked;try{localStorage.setItem("recfit-liveauto",autoPref?"1":"0")}catch(x){}toast(autoPref?"Live hub will open on wifi":"Live hub stays a tap away");};
+function paintNet(){$("net").hidden=online;$("livetop").hidden=!online;$("liveband").hidden=!online;setStat("live",online?"Tap for Garmin, Instagram, AI":"Needs wifi");setStat("fuel","Food log + lifts");}
+function goLive(){if(!online){toast("No connection. The live hub opens when you're back on wifi.");return;}location.href=HUB;}
+$("livetop").href=HUB;$("liveopen").href=HUB;
+document.addEventListener("click",e=>{const a=e.target.closest("[data-live],#livetop,#liveopen");if(!a)return;e.preventDefault();goLive();});
+async function net(first){online=await reallyOnline();paintNet();
+  if(first&&online&&autoPref){let done=false;try{done=sessionStorage.getItem("recfit-wentlive")==="1";sessionStorage.setItem("recfit-wentlive","1")}catch(x){}if(!done)location.href=HUB;}}
+addEventListener("online",()=>net());addEventListener("offline",()=>{online=false;paintNet();});
 
 /* run of show */
 function renderRun(){if(D.run.date!==TODAY)D.run={date:TODAY,checks:{}};const c=D.run.checks;
@@ -286,9 +307,9 @@ function renderAll(){TODAY=ymd(new Date());const h=new Date().getHours();
   $("hello").textContent=(h<12?"Good morning":h<18?"Good afternoon":"Good evening")+", Raúl";
   $("todayline").textContent=new Date().toLocaleDateString(undefined,{weekday:"long",month:"long",day:"numeric"});
   if(!$("todo-due").value||$("todo-due").value<TODAY)$("todo-due").value=TODAY;
-  renderRun();renderPT();renderTodos();renderIdeas();renderMoney();net();}
-renderAll();show();
-document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")renderAll();});
+  renderRun();renderPT();renderTodos();renderIdeas();renderMoney();paintNet();}
+renderAll();show();net(true);
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){renderAll();net();}});
 
 /* offline: the app is saved on the phone and opens without internet */
 if("serviceWorker" in navigator&&location.protocol==="https:"){navigator.serviceWorker.register("sw.js").catch(()=>{});
