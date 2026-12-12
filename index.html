@@ -60,7 +60,7 @@ main{max-width:760px;margin:auto;padding:16px max(16px,env(safe-area-inset-left)
 <nav class="tabs" id="tabs">
   <button data-tab="today"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/></svg>Today</button>
   <button data-tab="day"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M8 14h3"/></svg>Day</button>
-  <button data-tab="add" class="fab" aria-label="Log food"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Log food</button>
+  <button data-tab="add" class="fab" aria-label="Log food"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Log</button>
   <button data-tab="train"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/></svg>Train</button>
   <button data-tab="lib"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16M4 12h16M4 19h10"/></svg>Foods</button>
   <button data-tab="me"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l3 6 6 1-4.5 4 1 6.5L12 16l-5.5 3.5 1-6.5L3 9l6-1z"/></svg>Me</button>
@@ -131,6 +131,12 @@ textarea{min-height:110px;font-size:14px}
 .grade{border-radius:14px;font-family:Manrope,sans-serif;font-weight:800}.nm2{border:1px solid var(--line)}
 .plan{border-width:1px!important}.plan.set{border-left-width:4px!important}
 .cloud{border:1px solid var(--line)}.datenav button{border:0;background:none}
+#tabs.tabs{align-items:stretch;padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+#tabs.tabs button{justify-content:flex-end;height:58px;padding:4px 0 2px;gap:4px}
+#tabs.tabs .fab{width:auto;height:58px;margin:0;border-radius:10px;background:none;box-shadow:none;color:var(--mut);font-size:12px;font-weight:600}
+#tabs.tabs .fab svg{width:32px;height:32px;padding:7px;border-radius:50%;background:var(--acc);color:#fff;box-sizing:border-box;stroke-width:3.2}
+#tabs.tabs .fab[aria-current=page]{background:none;box-shadow:none;color:var(--acc)}
+#tabs.tabs .fab[aria-current=page] svg{box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 30%,transparent)}
 </style>
 <input type="file" id="avFile" accept="image/*" hidden>
 <input type="file" id="impFile" accept=".csv,.json,.txt" hidden>
