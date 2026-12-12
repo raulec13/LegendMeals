@@ -138,6 +138,7 @@ textarea{min-height:110px;font-size:14px}
 #tabs.tabs .fab[aria-current=page]{background:none;box-shadow:none;color:var(--acc)}
 #tabs.tabs .fab[aria-current=page] svg{box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 30%,transparent)}
 .av.on{box-shadow:0 0 0 3px var(--acc)}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:999px;background:var(--line)}.seg button{min-height:38px;padding:0 12px;border:0;border-radius:999px;background:none;box-shadow:none;color:var(--mut);font-weight:700;font-size:14px}.seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.12)}
 </style>
 <input type="file" id="avFile" accept="image/*" hidden>
 <input type="file" id="impFile" accept=".csv,.json,.txt" hidden>
@@ -321,8 +322,8 @@ function vAdd(){const ql=q.trim().toLowerCase();let L=all().filter(f=>(cat==='al
  const myM=!ql&&cat==='all'?(S.meals||[]):[];
  const listHtml=brandBar()+(myM.length?`<h3 style="margin:14px 0 4px">My meals</h3>${myM.map(M=>`<div class="food"><div class="hd"><button class="main" data-act="logsaved" data-id="${esc(M.id)}"><span class="dot" style="background:var(--acc)"></span><span class="nm"><b>${esc(M.name)}</b><span class="sm mut">${M.items.length} items · P ${r0(M.items.reduce((a,it)=>a+it.p*it.m,0))} C ${r0(M.items.reduce((a,it)=>a+it.c*it.m,0))} F ${r0(M.items.reduce((a,it)=>a+it.f*it.m,0))} · tap to log</span></span><span class="num">${r0(kcalOf(M))}</span></button></div></div>`).join('')}`:'')+(favs.length?`<h3 style="margin:14px 0 4px">★ Favourites</h3>${favs.map(foodRow).join('')}`:'')+(rec.length?`<h3 style="margin:14px 0 4px">Recent</h3>${rec.map(foodRow).join('')}`:'')+(favs.length||rec.length?`<h3 style="margin:18px 0 4px">All foods</h3>`:'')+(L.length?L.slice(0,150).map(foodRow).join('')+(L.length>150?`<p class="sm mut">Showing 150 of ${L.length}. Search to find the rest.</p>`:''):'<p class="mut">No match. Add it under Quick add below, or save it in Library.</p>');
  const box=$('#addList');if(box){box.innerHTML=listHtml;const ab=$('#addedBar');if(ab)ab.innerHTML=addedBar();return}
- $('#app').innerHTML=`<div class="stackv">${modeBar()}<div style="display:flex;gap:12px;align-items:center"><div style="flex:1"><h2>Log food</h2><p class="sm mut" style="margin:4px 0 0">Logging to ${cur===today()?'today':esc(pretty(cur))}</p></div><button class="ghost" data-act="guide" style="min-height:40px">Portion guide</button></div>
- <div class="chips" id="mealChips">${MEALS.map(m=>`<button data-act="meal" data-m="${m}" class="${m===meal?'on':''}">${m}</button>`).join('')}</div>
+ $('#app').innerHTML=`<div class="stackv"><div style="display:flex;gap:12px;align-items:center"><div style="flex:1"><h2>Log food</h2><p class="sm mut" style="margin:4px 0 0">Logging to ${cur===today()?'today':esc(pretty(cur))}</p></div><button class="ghost" data-act="guide" style="min-height:40px">Portion guide</button></div>
+ ${modeBar()}<div class="chips" id="mealChips">${MEALS.map(m=>`<button data-act="meal" data-m="${m}" class="${m===meal?'on':''}">${m}</button>`).join('')}</div>
  <input id="q" type="search" placeholder="Search foods, e.g. chicken, rice, kiwi" value="${esc(q)}" autocomplete="off">
  <div class="chips" id="catChips">${[['all','All'],['fav','★ Favourites'],['rest','Restaurants'],...Object.entries(CATS),['mine','My foods']].map(([k,n])=>`<button data-act="cat" data-c="${k}" class="${k===cat?'on':''}">${n}</button>`).join('')}</div>
  <div id="addedBar" class="addedwrap">${addedBar()}</div><div id="addList">${listHtml}</div>
@@ -972,7 +973,7 @@ const BRANDS=[...new Set(CHAIN.map(a=>a[0]))];
 function modeOK(f,ql){if(ql)return true;if(cat==='rest')return!!f.brand&&(!brandF||f.brand===brandF);if(isShip())return!f.brand;return!SHIPONLY(f)}
 let brandF='',eoBrand='';
 const brandBar=()=>cat==='rest'&&!q.trim()?`<div class="chips" id="brandChips" style="margin-bottom:8px"><button data-act="brand" data-v="" class="${brandF?'':'on'}">All places</button>${BRANDS.map(b=>`<button data-act="brand" data-v="${esc(b)}" class="${brandF===b?'on':''}">${esc(b)}</button>`).join('')}</div>`:'';
-function modeBar(){return`<div class="modebar" role="group" aria-label="Food mode"><button data-act="mode" data-v="ship" class="${isShip()?'on':''}">Ship mode<span>Crew mess and ship foods</span></button><button data-act="mode" data-v="regular" class="${isShip()?'':'on'}">Regular mode<span>Restaurants, chains and groceries</span></button></div><p class="sm mut" style="margin:-4px 0 0">Switch any time. Your goals, macros and log stay the same. Only the food choices change.</p>`}
+function modeBar(){const sh=isShip();return`<div class="seg" role="radiogroup" aria-label="Food list. Your macros stay the same in both"><button role="radio" aria-checked="${sh}" data-act="mode" data-v="ship" class="${sh?'on':''}">Ship mode</button><button role="radio" aria-checked="${!sh}" data-act="mode" data-v="regular" class="${sh?'':'on'}">Regular mode</button></div>`}
 const comboItems=c=>c[3].map(([n,m])=>({f:n.startsWith('!')?FN(n.slice(1)):FN(c[0]+' · '+n),m})).filter(x=>x.f);
 function comboTot(it){const T={k:0,p:0,c:0,f:0};for(const x of it){T.k+=x.f.kcal*x.m;T.p+=x.f.p*x.m;T.c+=x.f.c*x.m;T.f+=x.f.f*x.m}return T}
 function eatOutCard(T,t){if(isShip()||cur!==today())return'';const rm=remainingMeals(),meal=rm[0],mains=rm.filter(m=>m!=='Snack').length||1,remK=T.kcal-t.kcal,remP=Math.max(0,T.p-t.p);if(remK<200)return'';
@@ -1046,7 +1047,7 @@ app.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)re
  else if(a==='tafter'){const P=S.days[cur]=S.days[cur]||{shows:null,gym:null};const T=P.times=P.times||{};const af=T.afterK=T.afterK||{};af[b.dataset.k]=b.dataset.on==='1';delete T.after;save();vDay()}
  else if(a==='goday'){go('day')}
  else if(a==='gotrain'){go('train')}
- else if(a==='mode'){S.profile.mode=b.dataset.v;save();const y=scrollY;render();scrollTo(0,y);toast(b.dataset.v==='regular'?'Regular mode: restaurants and groceries':'Ship mode: crew mess and ship foods')}
+ else if(a==='mode'){S.profile.mode=b.dataset.v;save();document.querySelectorAll('[data-act=mode]').forEach(x=>{const on=x.dataset.v===S.profile.mode;x.classList.toggle('on',on);x.setAttribute('aria-checked',on)});const y=scrollY;render();scrollTo(0,y);toast((b.dataset.v==='regular'?'Regular mode':'Ship mode')+'. Your macros stay the same')}
  else if(a==='eob'){eoBrand=b.dataset.v;const y=scrollY;render();scrollTo(0,y)}
  else if(a==='brand'){brandF=b.dataset.v;vAdd()}
  else if(a==='eolog'){const c=COMBOS[+b.dataset.i],it=comboItems(c),ml=remainingMeals()[0];for(const x of it)addEntry(x.f,x.m,ml,cur);evaluate(cur);save();const y=scrollY;render();scrollTo(0,y);toast('Logged '+c[0]+': '+c[1])}
