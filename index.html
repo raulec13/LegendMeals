@@ -983,6 +983,41 @@ function eatOutCard(T,t){if(isShip()||cur!==today())return'';const rm=remainingM
  ${L.map(x=>`<div class="eo"><div style="flex:1;min-width:0"><b>${esc(x.c[0])}: ${esc(x.c[1])}</b><div class="sm mut">${x.it.map(y=>(y.m!==1?y.m+' × ':'')+esc(y.f.name.replace(x.c[0]+' · ',''))).join(' + ')}</div><div class="sm num">${r0(x.tt.k)} kcal · P ${r0(x.tt.p)} · C ${r0(x.tt.c)} · F ${r0(x.tt.f)}</div></div><button class="addm" data-act="eolog" data-i="${x.i}">Log</button></div>`).join('')||'<p class="sm mut">Nothing from this place fits. Try another.</p>'}
  <p class="sm mut" style="margin:8px 0 0">Calories are from each chain's published nutrition and can vary by location. Find more in Add → Restaurants, or add your own food.</p></div></div>`}
 
+
+/* ---------- Command API for JARVIS (RecFit HQ asks, Legend Foods answers) ---------- */
+const apiF=f=>({id:f.id,name:f.name,serving:f.serv,kcal:r0(f.kcal),p:r1(f.p),c:r1(f.c),f:r1(f.f)});
+function apiFind(q){q=String(q||'').trim();if(!q)return[];const byI=byId(q);if(byI)return[byI];const ql=q.toLowerCase(),ws=ql.split(/[^a-z0-9%]+/).filter(Boolean);
+ const ex=all().find(f=>f.name.toLowerCase()===ql);if(ex)return[ex];
+ const sc=f=>{const n=f.name.toLowerCase();let s=0;for(const w of ws)if(n.includes(w))s+=w.length;if(n.startsWith(ql))s+=5;if(f.brand&&!ws.some(w=>f.brand.toLowerCase().includes(w)))s-=3;if(SHIPONLY(f)&&!isShip())s-=2;return s-n.length/60};
+ return all().map(f=>({f,s:sc(f)})).filter(x=>x.s>0&&ws.every(w=>x.f.name.toLowerCase().includes(w)||w.length<3)).sort((a,b)=>b.s-a.s).slice(0,8).map(x=>x.f)}
+function apiExercise(q,day){const ql=String(q||'').toLowerCase(),ws=ql.split(/[^a-z0-9]+/).filter(w=>w.length>1);const L=TPROG.filter(x=>ws.every(w=>x.name.toLowerCase().includes(w)));if(!L.length)return null;return L.find(x=>x.day===day)||L[0]}
+function apiDay(d){const T=targets(d),t=totals(d),v=recov(d),L=(S.log[d]||[]);
+ return{ok:true,date:d,mode:isShip()?'ship':'regular',goal:GOALS[S.profile.goal].n,targets:{kcal:T.kcal,p:T.p,c:T.c,f:T.f},eaten:{kcal:r0(t.kcal),p:r0(t.p),c:r0(t.c),f:r0(t.f)},remaining:{kcal:r0(T.kcal-t.kcal),p:r0(T.p-t.p),c:r0(T.c-t.c),f:r0(T.f-t.f)},
+  entries:L.map(e=>({id:e.id,meal:e.meal,name:e.name,servings:r1(e.mult),kcal:r0(e.kcal),p:r0(e.p)})),recovery:v?{level:v.lvl,why:v.why,good:v.good,todo:recovActions(d,v),kcalAddedForRecovery:T.eased||0}:null,garmin:garminLine(d)||null,weeklyCheckin:checkin().msg}}
+function apiWorkout(dk){const day=TDAYS[dk]?dk:(Object.keys(TDAYS).find(k=>TDAYS[k].toLowerCase().startsWith(String(dk||'').toLowerCase().trim()))||trainDayFor(today()));if(!day)return{ok:true,day:null,note:'Rest day on the split.'};
+ const sv=cur;cur=today();const ex=TPROG.filter(x=>x.day===day).map(x=>{const N=recovTweak(tNext(x),x),H=tHist(x.id),l=H[H.length-1];return{exercise:x.name,plan:x.q?x.sets+' × '+x.q:x.sets+' × '+x.rmin+'-'+x.rmax+', rest '+x.rest,next:N.w?wl(N.w):(x.q?null:'BW'),status:N.lab,todo:N.msg,targets:N.tr||null,last:l?wl(+l.w)+((l.r||[]).length?' × '+l.r.join(', '):''):null}});cur=sv;
+ return{ok:true,day:TDAYS[day],week:tWeek(today()),phase:TWEEKS[Math.min(Math.max(tWeek(today()),1),12)-1][0],exercises:ex}}
+function lfApi(cmd,a){const d=/^\d{4}-\d\d-\d\d$/.test(a.date||'')?a.date:today();let out;
+ if(cmd==='food_day')return apiDay(d);
+ if(cmd==='search_foods')return{ok:true,foods:apiFind(a.query).map(apiF)};
+ if(cmd==='log_food'){let f=apiFind(a.food)[0];const sv=Math.max(.25,Math.min(20,+a.servings||1));
+  if(!f||(a.kcal!=null&&!(f.name.toLowerCase()===String(a.food).toLowerCase()))){if(a.kcal==null){return{ok:false,error:'No match for "'+a.food+'". Give calories and macros to add it as a new food.',suggestions:apiFind(String(a.food).split(' ')[0]).slice(0,5).map(apiF)}}
+   f={id:'u:'+Date.now().toString(36),name:String(a.food).slice(0,80),serv:String(a.serving||'1 serving').slice(0,40),kcal:+a.kcal||0,p:+a.p||0,c:+a.c||0,f:+a.f||0,tag:(+a.p||0)*4>=(+a.kcal||1)*.3?'p':'m'};S.foods.push(f)}
+  const ml=MEALS.includes(a.meal)?a.meal:(d===today()?remainingMeals()[0]:'Snack');addEntry(f,sv,ml,d);evaluate(d);save();if(document.visibilityState==='visible')render();
+  const t=totals(d),T=targets(d);return{ok:true,logged:{name:f.name,servings:sv,meal:ml,kcal:r0(f.kcal*sv),p:r0(f.p*sv)},remaining:{kcal:r0(T.kcal-t.kcal),p:r0(T.p-t.p)}}}
+ if(cmd==='remove_food_entry'){for(const k in S.log){const i=(S.log[k]||[]).findIndex(e=>e.id===a.id);if(i>=0){const e=S.log[k].splice(i,1)[0];(S.del=S.del||{})[e.id]=1;evaluate(k);save();render();return{ok:true,removed:e.name}}}return{ok:false,error:'Entry not found'}}
+ if(cmd==='workout_plan')return apiWorkout(a.day);
+ if(cmd==='log_lift'){const td=trainDayFor(today());const x=apiExercise(a.exercise,td);if(!x)return{ok:false,error:'No exercise matches "'+a.exercise+'".',exercises:TPROG.filter(y=>y.day===td).map(y=>y.name)};
+  const r=(Array.isArray(a.reps)?a.reps:String(a.reps||'').split(/[^0-9]+/)).map(n=>parseInt(n)).filter(n=>n>0).slice(0,6);if(!r.length&&!x.q)return{ok:false,error:'Give the reps for each set.'};
+  S.train.log.push({id:'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),ex:x.id,d,wk:tWeek(d),w:+a.weight||0,r,t:Date.now()});award('train:'+d,15);save();if(tab==='train')render();
+  const N=tNext(x);return{ok:true,logged:{exercise:x.name,day:TDAYS[x.day],weight:wl(+a.weight||0),reps:r},nextTime:N.msg}}
+ if(cmd==='log_weight'){const lb=+a.lb;if(!(lb>60&&lb<500))return{ok:false,error:'Give a weight in pounds.'};S.weights=S.weights.filter(w=>w.d!==d);S.weights.push(Object.assign({d,kg:lb/2.20462},a.note?{n:String(a.note).slice(0,80)}:{}));S.weights.sort((x,y)=>x.d<y.d?-1:1);if(d===today())S.profile.kg=lb/2.20462;save();render();return{ok:true,logged:{date:d,lb},checkin:checkin().msg}}
+ if(cmd==='set_food_mode'){S.profile.mode=a.mode==='regular'?'regular':'ship';save();render();return{ok:true,mode:S.profile.mode,note:'Targets and log are unchanged.'}}
+ if(cmd==='eat_out_picks'){const sv=eoBrand;eoBrand=a.place&&BRANDS.find(b=>b.toLowerCase().startsWith(String(a.place).toLowerCase().slice(0,4)))||'';const T=targets(today()),t=totals(today()),rem=T.kcal-t.kcal,mains=remainingMeals().filter(m=>m!=='Snack').length||1,budget=Math.min(rem/mains,T.kcal*.45),bf=remainingMeals()[0]==='Breakfast';
+  out=COMBOS.map((c,i)=>({c,it:comboItems(c)})).filter(x=>x.it.length&&(!eoBrand||x.c[0]===eoBrand)&&(bf||x.c[2]!=='b')).map(x=>{const tt=comboTot(x.it);return{place:x.c[0],order:x.c[1],items:x.it.map(y=>(y.m!==1?y.m+' × ':'')+y.f.name),kcal:r0(tt.k),p:r0(tt.p),c:r0(tt.c),f:r0(tt.f),fit:Math.abs(tt.k-budget)/budget}}).sort((a,b)=>a.fit-b.fit).slice(0,5);eoBrand=sv;
+  return{ok:true,mealBudgetKcal:r0(budget),picks:out,note:'Log one with log_food per item, using the item names.'}}
+ return{ok:false,error:'Unknown command'}}
+
 function render(){header();({today:vToday,day:vDay,add:vAdd,lib:vLib,plan:vPlan,me:vMe,train:vTrain})[tab]();}
 function go(t){tab=t;openFood=null;$('#app').innerHTML='';render();scrollTo(0,0)}
 /* RecFit HQ bridge: when Legend Foods runs inside the hub, the hub keeps a synced copy of this data */
@@ -991,6 +1026,7 @@ function hubSum(){const d=today(),T=targets(d),t=totals(d),td=typeof trainDayFor
 function hubPost(now){if(window.parent===window||!S.train)return;clearTimeout(hubT);hubT=setTimeout(()=>{try{parent.postMessage({type:'lf-state',state:JSON.parse(JSON.stringify(S)),sum:hubSum()},'*')}catch(e){}},now?0:1500)}
 if(EMBED){addEventListener('message',e=>{const m=e.data||{};if(e.source!==parent)return;
  if(m.type==='lf-tab'&&TABS.includes(m.tab)){if(S.setup)go(m.tab)}
+ else if(m.type==='lf-cmd'){let result;try{result=lfApi(String(m.cmd),m.args||{})}catch(x){result={ok:false,error:String(x&&x.message||x)}}try{parent.postMessage({type:'lf-res',id:m.id,result:JSON.parse(JSON.stringify(result))},'*')}catch(x){}}
  else if(m.type==='lf-garmin'&&m.days){S.garmin=S.garmin||{};let ch=0;for(const d in m.days){const b=m.days[d],a=S.garmin[d];if(b&&b.rec){S.recov=S.recov||{};const o=S.recov[d];if(!o||JSON.stringify({...o,at:0})!==JSON.stringify({...b.rec,at:0})){S.recov[d]=b.rec;ch=1}}if(b&&(!a||a.steps!==b.steps||a.active!==b.active)){S.garmin[d]=b;ch=1}}const ks=Object.keys(S.garmin).sort();while(ks.length>45)delete S.garmin[ks.shift()];if(ch){for(const d in m.days)evaluate(d);save();const a=document.activeElement;if((tab==='today'||tab==='day')&&!(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))){const y=scrollY;render();scrollTo(0,y)}}}
  else if(m.type==='lf-load'&&m.state){try{if((m.state.updated||0)!==(S.updated||0)){const was=S.setup;mergeIn(m.state);if(!was&&S.setup)tab='today';render()}}catch(x){}hubPost(true)}});
  try{parent.postMessage({type:'lf-ready',sum:hubSum()},'*')}catch(e){}}
