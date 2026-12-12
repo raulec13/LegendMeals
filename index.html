@@ -51,7 +51,7 @@ button.pri{background:var(--acc);border-color:var(--acc);color:#fff}button.ghost
 
 <style>
 main{max-width:760px;margin:auto;padding:16px max(16px,env(safe-area-inset-left)) calc(96px + env(safe-area-inset-bottom))}
-.tabs{position:fixed;bottom:0;left:0;right:0;z-index:5;background:var(--card);border-top:2px solid var(--line);display:grid;grid-template-columns:repeat(6,minmax(0,1fr));align-items:end;padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+.tabs{position:fixed;bottom:0;left:0;right:0;z-index:5;background:var(--card);border-top:2px solid var(--line);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:end;padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
 .tabs button{background:none;box-shadow:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;font-weight:600;color:var(--mut);padding:6px 2px;border-radius:10px}
 .tabs button svg{width:24px;height:24px}.tabs button[aria-current=page]{color:var(--acc)}.tabs .fab{width:68px;height:68px;margin:-30px auto 0;border-radius:50%;background:var(--acc);color:#fff;box-shadow:0 5px 0 #c7306a,0 8px 20px #ff4f8b55;justify-content:center;font-size:0}.tabs .fab svg{width:34px;height:34px}.tabs .fab[aria-current=page]{color:#fff;background:var(--sea);box-shadow:0 5px 0 #2448b8}
 @media(min-width:900px){.tabs{max-width:760px;margin:0 auto 12px;border:1px solid var(--line);border-radius:18px;box-shadow:0 8px 30px #0002}}
@@ -63,7 +63,7 @@ main{max-width:760px;margin:auto;padding:16px max(16px,env(safe-area-inset-left)
   <button data-tab="add" class="fab" aria-label="Log food"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Log</button>
   <button data-tab="train"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/></svg>Train</button>
   <button data-tab="lib"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16M4 12h16M4 19h10"/></svg>Foods</button>
-  <button data-tab="me"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l3 6 6 1-4.5 4 1 6.5L12 16l-5.5 3.5 1-6.5L3 9l6-1z"/></svg>Me</button>
+
 </nav>
 
 <style>
@@ -137,6 +137,7 @@ textarea{min-height:110px;font-size:14px}
 #tabs.tabs .fab svg{width:32px;height:32px;padding:7px;border-radius:50%;background:var(--acc);color:#fff;box-sizing:border-box;stroke-width:3.2}
 #tabs.tabs .fab[aria-current=page]{background:none;box-shadow:none;color:var(--acc)}
 #tabs.tabs .fab[aria-current=page] svg{box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 30%,transparent)}
+.av.on{box-shadow:0 0 0 3px var(--acc)}
 </style>
 <input type="file" id="avFile" accept="image/*" hidden>
 <input type="file" id="impFile" accept=".csv,.json,.txt" hidden>
@@ -282,7 +283,7 @@ const MEALS=['Breakfast','Lunch','Dinner','Snack'];
 function toast(msg,undo){const l=$('#layer');const t=document.createElement('div');t.className='toast';t.innerHTML='<span></span>';t.firstChild.textContent=msg;if(undo){const b=document.createElement('button');b.textContent='Undo';b.onclick=()=>{undo();t.remove()};t.appendChild(b)}l.querySelectorAll('.toast').forEach(x=>x.remove());l.appendChild(t);setTimeout(()=>t.remove(),undo?5000:2400)}
 
 const ANCHOR='<svg viewBox="0 0 48 48" width="26" height="26" aria-hidden="true"><circle cx="24" cy="24" r="21" fill="none" stroke="#e4572e" stroke-width="3.5" stroke-dasharray="40 4" stroke-dashoffset="0"/><g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="13" r="3"/><path d="M24 16v19M17 21h14M13 28a11 9 0 0 0 22 0M13 28l-2 3M35 28l2 3"/></g></svg>';
-function header(){const p=S.profile,x=xpTotal(),L=level(x),lo=lvlXp(L),hi=lvlXp(L+1);const av=$('#hAv');if(p.avatar){av.innerHTML='<img alt="">';av.firstChild.src=p.avatar}else if(p.name)av.textContent=p.name.trim().charAt(0).toUpperCase();else av.innerHTML=ANCHOR;$('#hName').textContent=p.name||'Legend Foods';$('#hRank').textContent='Level '+L+' · '+rank(L)+' · '+(x-lo)+'/'+(hi-lo)+' XP';$('#hXp').style.width=((x-lo)/(hi-lo)*100)+'%';$('#hStreak').textContent=streak();document.querySelectorAll('#tabs button').forEach(b=>{if(b.dataset.tab===tab)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')})}
+function header(){const p=S.profile,x=xpTotal(),L=level(x),lo=lvlXp(L),hi=lvlXp(L+1);const av=$('#hAv');av.classList.toggle('on',tab==='me');if(p.avatar){av.innerHTML='<img alt="">';av.firstChild.src=p.avatar}else if(p.name)av.textContent=p.name.trim().charAt(0).toUpperCase();else av.innerHTML=ANCHOR;$('#hName').textContent=p.name||'Legend Foods';$('#hRank').textContent='Level '+L+' · '+rank(L)+' · '+(x-lo)+'/'+(hi-lo)+' XP';$('#hXp').style.width=((x-lo)/(hi-lo)*100)+'%';$('#hStreak').textContent=streak();document.querySelectorAll('#tabs button').forEach(b=>{if(b.dataset.tab===tab)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')})}
 
 function coach(T,t,d){if(d!==today())return t.n?'Looking back at '+pretty(d)+'. Use the arrows to edit or add anything you missed.':'Nothing logged for this day. Add what you remember. Rough numbers still count.';
  const rem=T.kcal-t.kcal,rp=T.p-t.p,h=new Date().getHours();
