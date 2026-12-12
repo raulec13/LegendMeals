@@ -646,8 +646,9 @@ const tokenOk=()=>{const m=meta();return !!(m.on&&m.tok&&m.exp>Date.now()+30000)
 const redirectUri=()=>location.origin+location.pathname.replace(/index\.html$/,'');
 let syncing=false,syncT=null,cloudState='';
 function setCloud(st){const b=$('#hCloud');if(!b)return;const m=meta();if(!DRIVE_OK||!m.on){b.hidden=true;return}b.hidden=false;cloudState=st||(tokenOk()?'ok':'tap');if(!navigator.onLine)cloudState='off';b.className='cloud '+cloudState;$('#hCloudMark').style.display=cloudState==='ok'?'':'none';b.title={ok:'Synced with Google Drive',sync:'Syncing…',tap:'Tap to sync with Google Drive',err:'Sync failed. Tap to retry',off:'Offline. Will sync when you’re back online'}[cloudState]}
-function driveAuth(interactive){const m=meta();if(!m.cid||!navigator.onLine){if(interactive)toast(navigator.onLine?'Add your Client ID first':'You’re offline. Connect when you have wifi');return}
- if(!interactive){if(Date.now()-(m.lastTry||0)<10*60000)return;}
+async function driveAuth(interactive){const m=meta();if(!interactive)return;/* never leave the app for Google on its own: offline that opens an empty sign-in window */
+ if(!m.cid||!navigator.onLine){toast(navigator.onLine?'Add your Client ID first':'No internet right now. Your log is saved and will sync later');setCloud('off');return}
+ if(!(await reallyOnline())){toast('No internet right now. Your log is saved and will sync later');setCloud('off');return}
  const st=Math.random().toString(36).slice(2);setMeta({st,lastTry:Date.now()});
  const q=new URLSearchParams({client_id:m.cid,redirect_uri:redirectUri(),response_type:'token',scope:SCOPE,include_granted_scopes:'true',state:st});if(m.email)q.set('login_hint',m.email);if(!m.on)q.set('prompt','consent');
  location.href='https://accounts.google.com/o/oauth2/v2/auth?'+q}
@@ -964,7 +965,7 @@ const BRANDS=[...new Set(CHAIN.map(a=>a[0]))];
 function modeOK(f,ql){if(ql)return true;if(cat==='rest')return!!f.brand&&(!brandF||f.brand===brandF);if(isShip())return!f.brand;return!SHIPONLY(f)}
 let brandF='',eoBrand='';
 const brandBar=()=>cat==='rest'&&!q.trim()?`<div class="chips" id="brandChips" style="margin-bottom:8px"><button data-act="brand" data-v="" class="${brandF?'':'on'}">All places</button>${BRANDS.map(b=>`<button data-act="brand" data-v="${esc(b)}" class="${brandF===b?'on':''}">${esc(b)}</button>`).join('')}</div>`:'';
-function modeBar(){return`<div class="modebar" role="group" aria-label="Food mode"><button data-act="mode" data-v="ship" class="${isShip()?'on':''}">Ship mode<span>Crew mess and ship foods</span></button><button data-act="mode" data-v="regular" class="${isShip()?'':'on'}">Regular mode<span>Restaurants, chains and groceries</span></button></div>`}
+function modeBar(){return`<div class="modebar" role="group" aria-label="Food mode"><button data-act="mode" data-v="ship" class="${isShip()?'on':''}">Ship mode<span>Crew mess and ship foods</span></button><button data-act="mode" data-v="regular" class="${isShip()?'':'on'}">Regular mode<span>Restaurants, chains and groceries</span></button></div><p class="sm mut" style="margin:-4px 0 0">Switch any time. Your goals, macros and log stay the same. Only the food choices change.</p>`}
 const comboItems=c=>c[3].map(([n,m])=>({f:n.startsWith('!')?FN(n.slice(1)):FN(c[0]+' · '+n),m})).filter(x=>x.f);
 function comboTot(it){const T={k:0,p:0,c:0,f:0};for(const x of it){T.k+=x.f.kcal*x.m;T.p+=x.f.p*x.m;T.c+=x.f.c*x.m;T.f+=x.f.f*x.m}return T}
 function eatOutCard(T,t){if(isShip()||cur!==today())return'';const rm=remainingMeals(),meal=rm[0],mains=rm.filter(m=>m!=='Snack').length||1,remK=T.kcal-t.kcal,remP=Math.max(0,T.p-t.p);if(remK<200)return'';
@@ -1087,7 +1088,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 const justAuthed=DRIVE_OK&&authReturn();
 for(let i=0;i<7;i++)evaluate(addDays(today(),-i));save();render();
 if(DRIVE_OK){$('#hCloud').addEventListener('click',()=>{if(tokenOk())driveSync(true);else driveAuth(true)});setCloud();
- if(justAuthed){driveSync(true)}else if(meta().on){if(tokenOk())driveSync(false);else if(meta().auto)reallyOnline().then(ok=>{if(ok)driveAuth(false);else setCloud('off')})}
+ if(justAuthed){driveSync(true)}else if(meta().on){if(tokenOk())driveSync(false);else setCloud(navigator.onLine?'tap':'off')}
  addEventListener('online',()=>{setCloud();if(tokenOk())driveSync(false)});addEventListener('offline',()=>setCloud('off'));
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&meta().on){if(tokenOk())driveSync(false);else setCloud('tap')}});}
 try{if(location.protocol.startsWith('http')&&'serviceWorker' in navigator&&!/claude|anthropic/.test(location.hostname)){
