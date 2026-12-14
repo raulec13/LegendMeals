@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ATLAS</title>
+<meta name="apple-mobile-web-app-title" content="ATLAS">
+<meta name="application-name" content="ATLAS">
+<meta name="theme-color" content="#02060c">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="manifest" href="manifest.json">
+<style>
+html,body{height:100%;margin:0;background:#02060c;color:#dff6ff;font:17px/1.5 system-ui,sans-serif}
+main{min-height:100%;display:grid;place-content:center;justify-items:center;gap:18px;padding:24px max(24px,env(safe-area-inset-left));text-align:center}
+img{width:120px;height:120px;border-radius:28px;box-shadow:0 0 40px rgba(69,214,255,.35)}
+h1{margin:0;font-size:28px;letter-spacing:.3em;color:#45d6ff}
+p{margin:0;color:#8fb3c6;max-width:22em}
+a{color:#02060c;background:#45d6ff;padding:12px 26px;text-decoration:none;font-weight:700;letter-spacing:.1em;border-radius:4px}
+</style></head>
+<body><main>
+<img src="icon-512.png" alt="">
+<h1>A.T.L.A.S.</h1>
+<p id="msg">Starting up…</p>
+<a id="go" href="https://claude.ai/artifact/945KeKFzcYZALcEoh5TEro">Open ATLAS</a>
+</main>
+<script>
+/* first visit from Safari: show how to add the icon; opened from the home screen: go straight in */
+const home=navigator.standalone||matchMedia("(display-mode: standalone)").matches||/[?&]home=1/.test(location.search)||document.referrer==="";
+let added=false;try{added=localStorage.getItem("atlas-added")==="1"}catch(e){}
+if(!added&&!/[?&]go=1/.test(location.search)){document.getElementById("msg").textContent="To put ATLAS on your home screen: tap Share, then Add to Home Screen. After that, this icon opens ATLAS directly.";try{localStorage.setItem("atlas-added","1")}catch(e){}}
+else{document.getElementById("msg").textContent="Opening ATLAS…";setTimeout(()=>location.replace(document.getElementById("go").href),250);}
+</script></body></html>
