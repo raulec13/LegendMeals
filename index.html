@@ -172,7 +172,7 @@ const RAW=[
 ['Beef slice, roast','3 oz',180,25,0,8,'p'],['Ground beef 90/10','4 oz cooked',245,30,0,13,'p'],['Steak, sirloin','6 oz cooked',330,50,0,13,'p'],['Steak, ribeye','6 oz cooked',480,40,0,35,'p'],['Beef stew','1 cup',240,18,15,12,'m'],
 ['Pork chop','5 oz cooked',280,38,0,13,'p'],['Pork loin, roast','4 oz',230,32,0,10,'p'],['Ham, sliced','3 oz',140,18,3,6,'p'],['Bacon','3 slices',130,9,0,10,'t'],['Sausage links','2 links',170,8,1,15,'t'],
 ['Salmon','5 oz cooked',290,32,0,17,'p'],['White fish (tilapia, cod)','5 oz cooked',180,37,0,3,'p'],['Tuna, canned in water','1 can drained',130,29,0,1,'p'],['Shrimp','4 oz cooked',112,27,0,1,'p'],['Tofu, firm','4 oz',163,17,3,9,'p'],
-['Egg, whole','1 large',72,6,0,5,'p'],['Scrambled eggs','2 eggs, with butter',200,13,2,15,'p'],['Omelet, plain','3 eggs',280,19,2,21,'p'],['Egg whites','1/2 cup',63,13,1,0,'p'],['Greek yogurt, nonfat','170 g cup',100,17,6,0,'p'],
+['Egg, whole','1 large',72,6,0,5,'p'],['Scrambled eggs','2 eggs, with butter',200,13,2,15,'p'],['Omelet, plain','3 eggs',280,19,2,21,'p'],['Egg whites','1 egg white (33 g)',17,3.6,0.2,0,'p'],['Greek yogurt, nonfat','170 g cup',100,17,6,0,'p'],
 ['Cottage cheese 2%','1/2 cup',92,12,5,3,'p'],['Whey protein shake','1 scoop in water',120,24,3,2,'p'],['Protein bar','1 bar',200,20,22,7,'p'],
 ['White rice','1 cup cooked',205,4,45,0,'c'],['Brown rice','1 cup cooked',218,5,46,2,'c'],['Fried rice','1 cup',238,5,36,8,'c'],['Pasta','1 cup cooked',220,8,43,1,'c'],['Mac and cheese','1 cup',310,13,35,13,'c'],
 ['Baked potato','1 medium',160,4,37,0,'c'],['Mashed potatoes','1 cup',237,4,35,9,'c'],['Roast potatoes','1 cup',200,3,30,8,'c'],['French fries','medium serving',365,4,48,17,'t'],['Sweet potato, baked','1 medium',135,3,31,0,'c'],
@@ -1084,7 +1084,7 @@ const CUPG=[[/raisin bran/,59],[/special k/,31],[/muesli/,85],[/bulgur/,182],[/f
 const PIECEG_UNUSED=[[/large egg|^egg|eggs?\b/,50],[/egg white/,33],[/banana/,118],[/apple/,182],[/orange/,131],[/pear/,178],[/peach/,150],[/kiwi/,69],[/bagel thin|bagel skinny|skinnys/,45],[/bagel/,105],[/english muffin/,57],[/sourdough/,45],[/bread|toast|slice of bread/,32],[/tortilla|wrap/,45],[/pita/,60],[/roll|bun/,55],[/rice cake/,9],[/string cheese|cheese stick/,28],[/cheese slice|slice of cheese|american cheese/,21],[/turkey bacon/,14],[/bacon/,8],[/sausage link|link/,45],[/date/,8],[/waffle/,35],[/pancake/,38],[/sweet potato/,130],[/potato/,173],[/avocado/,150],[/tomato/,123],[/protein bar|bar/,55],[/cookie/,30],[/muffin/,113],[/donut|doughnut/,60]];
 function unitInfo(f){if(!f||(f.brand&&f.brand!=='Aldi'))return null;const sv=String(f.serv||'').toLowerCase(),nm=f.name.toLowerCase(),liq=LIQ.test(nm);
  if(f.gps)return f.gml?{ml:+f.gml}:{g:+f.gps};
- let m=sv.match(/([0-9.]+)\s*g\b/);if(m)return liq?{ml:+m[1],g:+m[1]}:{g:+m[1]};
+ let m=sv.match(/([0-9.]+)\s*g\b/);if(m&&/egg white/.test(nm))return{g:+m[1],ml:+m[1]};if(m)return liq?{ml:+m[1],g:+m[1]}:{g:+m[1]};
  m=sv.match(/([0-9.]+)\s*ml\b/);if(m)return{ml:+m[1]};
  const num=t=>{t=t.replace('½','.5').replace('¼','.25').replace('¾','.75');const fr=t.match(/^(\d+)\s+(\d+)\/(\d+)/);if(fr)return +fr[1]+fr[2]/fr[3];const f2=t.match(/^(\d+)\/(\d+)/);if(f2)return f2[1]/f2[2];return parseFloat(t)||1};
  m=sv.match(/^([0-9.\/ ½¼¾]+)\s*fl\.?\s*oz/);if(m)return{ml:num(m[1])*29.57};
