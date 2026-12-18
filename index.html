@@ -224,10 +224,59 @@ const planOf=d=>S.days[d]||null;
 const CARDIO=[['light5k','Light 5k'],['hard5k','Hard 5k']];
 const baseSteps=()=>{const b=+S.profile.base||1.4;return b<=1.3?5000:b<=1.45?10000:13000};
 function stepsOf(P){if(!P)return 0;if(P.stepsN!=null&&P.stepsN!=='')return +P.stepsN||0;const c=P.cardio||{};return c.steps?12000:0}
-function stepsKcal(P){const n=stepsOf(P);if(!n)return 0;const c=cardioOf(P),run=(c.light5k||c.hard5k)?6500:0;const extra=Math.max(0,n-run-baseSteps());const per=+S.burn.step1k||r1(.5*S.profile.kg);return r0(extra/1000*per)}
-function cardioOf(P){const c=Object.assign({steps:false,light5k:false,hard5k:false,mins:0,int:'mod'},P&&P.cardio||{});if(P&&P.run&&!P.cardio)c.light5k=true;return c}
-function cardioKcal(P){const c=cardioOf(P),B=S.burn;let k=stepsKcal(P);for(const [id] of CARDIO)if(c[id])k+=+B[id]||0;k+=(+c.mins||0)*(+B.cmod||8)*({light:.7,mod:1,hard:1.35}[c.int]||1);return r0(k)}
-function cardioLabel(P){const c=cardioOf(P),l=CARDIO.filter(([id])=>c[id]).map(x=>x[1]);const st=stepsOf(P);if(st)l.unshift(r1(st/1000)+'k steps');if(+c.mins)l.push(c.mins+' min cardio');return l.join(' + ')}
+function stepsKcal(P){const n=stepsOf(P);if(!n)return 0;const c=cardioOf(P),run=((c.light5k||c.hard5k)?6500:0)+segsSteps(c);const extra=Math.max(0,n-run-baseSteps());const per=+S.burn.step1k||r1(.5*S.profile.kg);return r0(extra/1000*per)}
+
+/* ---------- Cardio sessions: burn from speed, incline, distance and heart rate ----------
+ Run and walk use the ACSM treadmill equations (speed + grade), the most accurate method when speed is known.
+ Bike uses watts when given. Otherwise average heart rate (Keytel formula), otherwise effort level (METs).
+ Only the calories ABOVE resting are counted, since your base target already covers resting burn. */
+const SMODES=[['run','Run'],['walk','Walk'],['bike','Bike'],['ellip','Elliptical'],['row','Rower'],['stair','Stair climber'],['other','Other']];
+const SMET={bike:[5.5,7,10],ellip:[5,7,9],row:[4.8,7,9.5],stair:[6,8.5,10.5],other:[4,6,8],walk:[3,3.8,5],run:[8,10,12]};
+function segMph(x){const m=+x.min||0,d=+x.dist||0;if(d>0&&m>0)return (x.du==='km'?d*0.621371:d)/(m/60);return +x.mph||0}
+function segCalc(x,pr=S.profile){const kg=+pr.kg||68,m=+x.min||0;if(!m)return{k:0,how:'',steps:0};const ei=({easy:0,mod:1,hard:2})[x.eff||'mod'];let net=0,how='';
+ const mph=segMph(x),hr=+x.hr||0;
+ if((x.mode==='run'||x.mode==='walk')&&mph>0){const S_=mph*26.8224,run=x.mode==='run'?mph>=3.2:mph>4.6;let G=(+x.inc||0)/100;if(x.where==='out'&&run)G+=0.01;
+  const vo2=run?0.2*S_+0.9*S_*G:0.1*S_+1.8*S_*G;net=vo2*kg/1000*5*m;how=(run?'Running':'Walking')+' at '+r1(mph)+' mph'+((+x.inc)?' and '+r1(+x.inc)+'% incline':'')+(x.where==='out'?' outside':' on a treadmill');}
+ else if(x.mode==='bike'&&+x.watts>0){const vo2=1.8*(+x.watts*6.12)/kg+3.5;net=vo2*kg/1000*5*m;how='Cycling at '+r0(+x.watts)+' W'}
+ else if(hr>=80){const age=+pr.age||28,g=pr.sex==='f'?(-20.4022+0.4472*hr-0.1263*kg+0.074*age)/4.184:(-55.0969+0.6309*hr+0.1988*kg+0.2017*age)/4.184;const bmr=(10*kg+6.25*(+pr.cm||175)-5*age+(pr.sex==='f'?-161:5))/1440;net=Math.max(0,g-bmr*1.0)*m;how='From your average heart rate of '+r0(hr)+' bpm'}
+ else{const met=(SMET[x.mode]||SMET.other)[ei];net=(met-1)*3.5*kg/1000*5*m;how=['Easy','Moderate','Hard'][ei]+' effort'}
+ const steps=x.mode==='run'?m*165:x.mode==='walk'?m*(mph>0?Math.min(130,85+mph*9):110):0;
+ return{k:r0(net),how,steps:r0(steps)}}
+function segsOf(c){return Array.isArray(c&&c.segs)?c.segs:[]}
+function segsKcal(c){return segsOf(c).reduce((a,x)=>a+segCalc(x).k,0)}
+function segsMin(c){return segsOf(c).reduce((a,x)=>a+(+x.min||0),0)}
+function segsSteps(c){return segsOf(c).reduce((a,x)=>a+segCalc(x).steps,0)}
+function segName(x){const n=(SMODES.find(y=>y[0]===x.mode)||SMODES[6])[1],d=+x.dist;return n+(d?' '+r1(d)+' '+(x.du==='km'?'km':'mi'):'')+' · '+(+x.min)+' min'}
+function segsLabel(c){const L=segsOf(c);if(!L.length)return'';return L.map(x=>(SMODES.find(y=>y[0]===x.mode)||SMODES[6])[1].toLowerCase()).filter((v,i,a)=>a.indexOf(v)===i).join(' + ')+' '+segsMin(c)+' min'}
+function segsCard(c){const L=segsOf(c);return`<div class="crow"><div class="crow-h"><b>Cardio sessions</b><button class="ghost" data-act="segadd" style="min-height:38px;padding:4px 14px">+ Add</button></div>${L.length?L.map((x,i)=>{const r=segCalc(x);return`<div class="tline" style="align-items:flex-start"><div style="flex:1"><div><b>${esc(segName(x))}</b></div><div class="sm mut">${esc(r.how)} · about <b>${r.k}</b> kcal above resting</div></div><button class="ghost" data-act="segedit" data-i="${i}" style="min-height:36px;padding:4px 10px">Edit</button><button class="ghost" data-act="segdel" data-i="${i}" aria-label="Remove" style="min-height:36px;padding:4px 10px">×</button></div>`}).join('')+`<div class="sm mut">Total: about <b>${segsKcal(c)}</b> kcal from ${segsMin(c)} min. Steps from these are taken out of your step count so nothing is counted twice.</div>`:'<div class="sm mut">Log runs, walks, bike and more with your speed, distance, incline and heart rate for an accurate burn.</div>'}</div>`}
+function segSheet(i){const P=S.days[cur]=S.days[cur]||{shows:null,gym:null};const c=P.cardio=cardioOf(P);const L=c.segs=segsOf(c);const x=i!=null&&L[i]?Object.assign({},L[i]):{mode:'run',where:'tm',min:'',dist:'',du:'mi',mph:'',inc:'',hr:'',watts:'',eff:'mod'};
+ const o=sheet('');const box=o.querySelector('.sheet');box.setAttribute('aria-label','Cardio session');
+ const draw=()=>{const sp=x.mode==='run'||x.mode==='walk',r=segCalc(x),mph=segMph(x);
+  box.innerHTML=`<h3 style="margin:0">${i!=null?'Edit':'Add'} cardio</h3>
+  <div class="chips wrap">${SMODES.map(([v,l])=>`<button class="${x.mode===v?'on':''}" data-sm="${v}">${l}</button>`).join('')}</div>
+  ${sp?`<div class="seg" role="group" aria-label="Where">${[['tm','Treadmill'],['out','Outside']].map(([v,l])=>`<button data-sw="${v}" class="${x.where===v?'on':''}">${l}</button>`).join('')}</div>`:''}
+  <div class="grid2"><div><label for="sg_min">Minutes</label><input id="sg_min" type="number" step="any" inputmode="decimal" value="${esc(x.min)}"></div>
+  ${sp?`<div><label for="sg_dist">Distance (${x.du==='km'?'km':'mi'})</label><input id="sg_dist" type="number" step="any" inputmode="decimal" value="${esc(x.dist)}" placeholder="${x.mode==='run'?'3.1 = 5k':''}"></div>
+  <div><label for="sg_mph">or speed (mph)</label><input id="sg_mph" type="number" step="any" inputmode="decimal" value="${esc(x.mph)}" placeholder="${+x.dist&&+x.min?r1(mph):''}"></div>
+  <div><label for="sg_inc">Incline (%)</label><input id="sg_inc" type="number" step="any" inputmode="decimal" value="${esc(x.inc)}" placeholder="0"></div>`:''}
+  ${x.mode==='bike'?`<div><label for="sg_w">Avg watts (optional)</label><input id="sg_w" type="number" step="any" inputmode="numeric" value="${esc(x.watts)}"></div>`:''}
+  <div><label for="sg_hr">Avg heart rate (optional)</label><input id="sg_hr" type="number" step="any" inputmode="numeric" value="${esc(x.hr)}" placeholder="bpm"></div></div>
+  ${sp?`<div class="seg" role="group" aria-label="Distance unit">${[['mi','Miles'],['km','Kilometres']].map(([v,l])=>`<button data-du="${v}" class="${x.du===v?'on':''}">${l}</button>`).join('')}</div>`:''}
+  ${!sp?`<div class="sm mut">Effort (used when there’s no heart rate${x.mode==='bike'?' or watts':''})</div><div class="chips">${[['easy','Easy'],['mod','Moderate'],['hard','Hard']].map(([v,l])=>`<button data-se="${v}" class="${x.eff===v?'on':''}">${l}</button>`).join('')}</div>`:''}
+  <div class="card" style="margin:0;padding:12px"><div style="font-size:22px;font-weight:800" id="sg_k">≈ ${r.k} kcal</div><div class="sm mut" id="sg_how">${r.k?esc(r.how)+'. Calories above resting, for '+r1((+S.profile.kg||0)*2.20462)+' lb.':'Enter the minutes'+(sp?' and distance or speed':'')+'.'}</div></div>
+  <p class="sm mut" style="margin:0">${sp?'Treadmill: use the speed and incline on the display. Mixed run and walk? Add each part as its own entry for the best number.':'Heart rate from your watch makes this much more accurate.'}</p>
+  <div style="display:flex;gap:8px"><button class="ghost" data-close style="flex:1">Cancel</button><button class="pri" data-ok="1" style="flex:2">Save</button></div>`};
+ const live=()=>{const r=segCalc(x);const k=o.querySelector('#sg_k'),h=o.querySelector('#sg_how');if(k)k.textContent='≈ '+r.k+' kcal';if(h)h.textContent=r.k?r.how+'. Calories above resting.':'Enter the minutes.'};
+ draw();
+ o.addEventListener('input',e=>{const id=e.target.id,v=e.target.value;const map={sg_min:'min',sg_dist:'dist',sg_mph:'mph',sg_inc:'inc',sg_hr:'hr',sg_w:'watts'};if(map[id]){x[map[id]]=v;if(id==='sg_dist'&&v)x.mph='';if(id==='sg_mph'&&v)x.dist='';live()}});
+ o.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||!o.isConnected)return;
+  if(t.dataset.sm){x.mode=t.dataset.sm;draw();return}if(t.dataset.sw){x.where=t.dataset.sw;draw();return}if(t.dataset.du){x.du=t.dataset.du;draw();return}if(t.dataset.se){x.eff=t.dataset.se;draw();return}
+  if(t.dataset.ok){if(!(+x.min>0)){toast('Add the minutes first');return}const keep={};for(const k of ['mode','where','min','dist','du','mph','inc','hr','watts','eff'])if(x[k]!==''&&x[k]!=null)keep[k]=k==='mode'||k==='where'||k==='du'||k==='eff'?x[k]:+x[k];
+   if(i!=null&&L[i])L[i]=keep;else L.push(keep);P.cardio=c;if(P.shows===null)P.shows=0;if(P.gym===null)P.gym='rest';award('cardio:'+cur+':'+L.length,5,true);evaluate(cur);save();o.remove();if(tab==='day')vDay();else render();toast('Cardio saved · about '+segCalc(keep).k+' kcal')}})}
+
+function cardioOf(P){const c=Object.assign({steps:false,light5k:false,hard5k:false,mins:0,int:'mod',segs:[]},P&&P.cardio||{});if(P&&P.run&&!P.cardio)c.light5k=true;return c}
+function cardioKcal(P){const c=cardioOf(P),B=S.burn;let k=stepsKcal(P);for(const [id] of CARDIO)if(c[id])k+=+B[id]||0;k+=(+c.mins||0)*(+B.cmod||8)*({light:.7,mod:1,hard:1.35}[c.int]||1);k+=segsKcal(c);return r0(k)}
+function cardioLabel(P){const c=cardioOf(P),l=CARDIO.filter(([id])=>c[id]).map(x=>x[1]);const st=stepsOf(P);if(st)l.unshift(r1(st/1000)+'k steps');if(+c.mins)l.push(c.mins+' min cardio');const sl=segsLabel(c);if(sl)l.push(sl);return l.join(' + ')}
 const SHOWT={charlie:{n:'Charlie',dur:120,phys:2},agt:{n:'AGT',dur:45,phys:0},parade:{n:'Parade',dur:20,phys:1},other:{n:'Other',dur:60,phys:1}};
 const stype=(P,i)=>((P&&P.showTypes)||[])[i]||'other';
 function showKcal(P){let k=0;for(let i=0;i<(+P.shows||0);i++){const t=stype(P,i);k+=+(t==='other'?S.burn.show:S.burn[t])||0}return k}
@@ -520,7 +569,7 @@ function mealPlan(T,t){const done=new Set((S.log[cur]||[]).map(e=>e.meal)),rem=[
 /* ---- fuel timeline ---- */
 const toM=t=>{if(!t||!/^\d{1,2}:\d{2}/.test(t))return null;const [h,m]=t.split(':').map(Number);return h*60+m};
 const fmtT=m=>{m=((m%1440)+1440)%1440;const h=Math.floor(m/60),mm=m%60,ap=h<12?'am':'pm';return((h+11)%12+1)+(mm?':'+String(mm).padStart(2,'0'):'')+' '+ap};
-function timesEditor(Q){if(Q.shows===null||Q.gym===null)return'';const T=Q.times||{},c=cardioOf(Q),timedCardio=c.light5k||c.hard5k||+c.mins>0,n=+Q.shows||0;
+function timesEditor(Q){if(Q.shows===null||Q.gym===null)return'';const T=Q.times||{},c=cardioOf(Q),timedCardio=c.light5k||c.hard5k||+c.mins>0||segsMin(c)>0,n=+Q.shows||0;
  const f=(k,l,v)=>`<div><label for="tm_${k}">${l}</label><input id="tm_${k}" type="time" data-tm="${k}" value="${esc(v||'')}"></div>`;
  return`<details ${T.wake||T.gym||(T.shows||[]).some(Boolean)?'open':''}><summary>Add times for a fuel timeline (optional)</summary><p class="sm mut" style="margin:0 0 8px">Enter when things happen and you’ll get a meal-by-meal schedule: what to eat before training, after it, before your shows and between them.</p><div class="tgrid">${f('wake','Wake up',T.wake||'08:00')}${Q.gym!=='rest'?f('gym','Gym starts',T.gym):''}${timedCardio&&!(T.after&&Q.gym!=='rest')?f('cardio','Cardio starts',T.cardio):''}${Array.from({length:n},(_,i)=>f('show'+i,'Show '+(i+1),(T.shows||[])[i])).join('')}</div>${timedCardio&&Q.gym!=='rest'?`<div class="chips wrap" style="margin-top:8px"><button data-act="tafter" class="${T.after?'on':''}">Cardio right after the gym</button></div>`:''}</details>`}
 function fixedSlots(ev,blocks,SH,wake,bedM,mode){let bed=bedM??1380;if(bed<=wake)bed+=1440;const start=wake+30,end=Math.max(start+360,bed-150),cl=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -543,7 +592,7 @@ function fuelSlots(d){const P=planOf(d);if(!P||P.shows===null||P.gym===null||!P.
  const wake=toM(T.wake)??480,ev=[];const gym=P.gym!=='rest'?toM(T.gym):null,gd=75;
  if(gym!==null)ev.push({ev:1,t:gym,end:gym+gd,label:GYM[P.gym],train:1});let chain=gym!==null?gym+gd:null;
  const addC=(k,lab,dur)=>{const af=(T.afterK||{})[k]||(T.after===true&&!T.afterK);let t=null;if(af&&chain!==null){t=chain;chain+=dur}else t=toM(T[k]!==undefined?T[k]:T.cardio);if(t!==null)ev.push({ev:1,t,end:t+dur,label:lab,train:1})};
- if(c.light5k)addC('light5k','Light 5k',35);if(c.hard5k)addC('hard5k','Hard 5k',30);if(+c.mins)addC('other',(+c.mins)+' min cardio',+c.mins);
+ if(c.light5k)addC('light5k','Light 5k',35);if(c.hard5k)addC('hard5k','Hard 5k',30);if(+c.mins)addC('other',(+c.mins)+' min cardio',+c.mins);if(segsMin(c))addC(+c.mins?'sess':'other',segsLabel(c),segsMin(c));
  const SH=(T.shows||[]).slice(0,+P.shows||0).map((v,i)=>({t:toM(v),ty:stype(P,i),i})).filter(x=>x.t!==null).sort((a,b)=>a.t-b.t);SH.forEach(x=>{x.end=x.t+SHOWT[x.ty].dur;ev.push({ev:1,t:x.t,end:x.end,label:x.ty==='other'?'Show '+(x.i+1):SHOWT[x.ty].n,show:1})});const shows=SH.map(x=>x.t);
  if(!ev.length)return null;ev.sort((a,b)=>a.t-b.t);
  const blocks=[];for(const e of ev.filter(e=>e.train)){const b=blocks[blocks.length-1];if(b&&e.t<=b.end+30){b.end=Math.max(b.end,e.end)}else blocks.push({t:e.t,end:e.end})}
@@ -773,14 +822,14 @@ function mealEditor(id,draft){S.meals=S.meals||[];const ex=id?S.meals.find(x=>x.
   else if(t.id==='msave'){M.name=o.querySelector('#mn').value.trim()||'My meal';if(!M.items.length){toast('Add at least one food');return}if(ex)Object.assign(ex,M);else{M.id='m'+Date.now().toString(36);S.meals.push(M)}save();o.remove();render();toast('Saved '+M.name)}});
  o.addEventListener('input',e=>{const i=e.target.dataset.mi;if(i!==undefined){const v=parseFloat(e.target.value);if(v>0){M.items[+i].m=v;const T=M.items.reduce((a,it)=>({k:a.k+it.kcal*it.m,p:a.p+it.p*it.m,c:a.c+it.c*it.m,f:a.f+it.f*it.m}),{k:0,p:0,c:0,f:0});o.querySelector('#mtot').innerHTML=`Total: <b class="num">${r0(T.k)} kcal</b> · P ${r0(T.p)} · C ${r0(T.c)} · F ${r0(T.f)}`}}})}
 function recoveryTips(d){const P=planOf(d);if(!P||P.shows===null||P.gym===null)return[];const T=targets(d),t=totals(d),c=cardioOf(P),F=focus(d),out=[];
- const trained=P.gym!=='rest'||c.light5k||c.hard5k||+c.mins>0;const sl=fuelSlots(d),now=new Date().getHours()*60+new Date().getMinutes();
+ const trained=P.gym!=='rest'||c.light5k||c.hard5k||+c.mins>0||segsMin(c)>0;const sl=fuelSlots(d),now=new Date().getHours()*60+new Date().getMinutes();
  if(trained){const tb=(sl||[]).filter(x=>x.ev&&x.train);const end=tb.length?Math.max(...tb.map(x=>x.end)):null;
   if(d===today()&&end!==null&&now>=end&&now<=end+180)out.push('You finished training '+r0(now-end)+' min ago. Have your recovery meal now: 30–40 g protein plus carbs.');
   else out.push('After training, get 30–40 g of protein plus carbs within about 2 hours. That’s when recovery starts.')}
  const by={};for(const e of S.log[d]||[])by[e.meal]=(by[e.meal]||0)+e.p;const good=Object.values(by).filter(v=>v>=25).length;
  out.push('Spread protein across 4 meals of 25–40 g instead of one big one'+(d===today()?'. So far: '+good+' of 4.':'.'));
  if(F&&F.x>=450)out.push('Put most of today’s extra carbs in the meals before and after training and before your shows, not late at night.');else if(F&&F.x<100)out.push('Low-fuel day: keep carbs near any activity and fill up on protein and veg.');
- const hrs=Math.max(0,stepsOf(P)-baseSteps())/10000+Array.from({length:+P.shows||0},(_,i)=>SHOWT[stype(P,i)].dur*(SHOWT[stype(P,i)].phys?1:.4)/60).reduce((a,b)=>a+b,0)+(P.gym!=='rest'?1.25:0)+(c.light5k||c.hard5k?.5:0)+(+c.mins||0)/60;const L=r1(.035*S.profile.kg+.6*hrs);out.push('Drink about '+L+' litres of water today'+((+P.shows||c.light5k||c.hard5k)?', with electrolytes around shows and cardio.':'.'));
+ const hrs=Math.max(0,stepsOf(P)-baseSteps())/10000+Array.from({length:+P.shows||0},(_,i)=>SHOWT[stype(P,i)].dur*(SHOWT[stype(P,i)].phys?1:.4)/60).reduce((a,b)=>a+b,0)+(P.gym!=='rest'?1.25:0)+(c.light5k||c.hard5k?.5:0)+(+c.mins||0)/60+segsMin(c)/60;const L=r1(.035*S.profile.kg+.6*hrs);out.push('Drink about '+L+' litres of water today'+((+P.shows||c.light5k||c.hard5k)?', with electrolytes around shows and cardio.':'.'));
  const shows=(P.times&&P.times.shows||[]).slice(0,+P.shows||0).map((v,i)=>toM(v)===null?null:toM(v)+SHOWT[stype(P,i)].dur).filter(x=>x!==null);if(Array.from({length:+P.shows||0},(_,i)=>stype(P,i)).includes('charlie'))out.unshift('Charlie is a 2-hour, very physical show. Eat your pre-show meal about 3 hours before, have quick carbs an hour before, and get protein plus carbs within an hour after.');if(shows.length&&Math.max(...shows)>=21*60+30)out.push('After a late show, have a recovery meal that’s lower in fat so it sits light and doesn’t hurt your sleep.');
  return out.slice(0,4)}
 const isShut=k=>!!(S.ui||{})[k];const shut=k=>isShut(k)?'shut':'';
@@ -813,7 +862,7 @@ function vDay(){const P=S.days[cur]||{shows:null,gym:null},T=P.times||{},c=cardi
  <div class="chips wrap" style="margin-top:8px">${[8000,10000,12000,15000,20000,25000].map(v=>`<button data-act="psteps" data-v="${v}" class="${stepsOf(P)===v?'on':''}">${v/1000}k</button>`).join('')}</div>
  <p class="sm mut" id="stepsNote" style="margin:8px 0 0">${stepsNote(P)}</p></div></div>
  <div class="card stackv"><div><h3>Cardio</h3><p class="sm mut" style="margin:2px 0 0">Pick any that apply.</p><div class="chips wrap" style="margin-top:8px">${CARDIO.map(([id,l])=>chip('pcar',id,l,c[id])).join('')}</div>${cardTime('light5k','Light 5k')}${cardTime('hard5k','Hard 5k')}
- <div class="crow"><div class="crow-h"><b>Other cardio</b><div class="tline"><input id="cmins" type="number" step="any" inputmode="numeric" placeholder="0" value="${+c.mins||''}" style="width:72px" aria-label="Minutes"><span class="sm mut">min</span></div></div>${+c.mins>0?`<div class="sm mut" style="margin-bottom:-6px">Intensity</div><div class="seg" role="group" aria-label="Intensity">${[['light','Easy'],['mod','Moderate'],['hard','Hard']].map(([v,l])=>`<button data-act="pint" data-v="${v}" class="${c.int===v?'on':''}">${l}</button>`).join('')}</div>${timing('other','Other cardio')}`:'<div class="sm mut">Bike, swim, stairs, a class… type the minutes.</div>'}</div></div></div>
+ <div class="crow"><div class="crow-h"><b>Other cardio</b><div class="tline"><input id="cmins" type="number" step="any" inputmode="numeric" placeholder="0" value="${+c.mins||''}" style="width:72px" aria-label="Minutes"><span class="sm mut">min</span></div></div>${+c.mins>0?`<div class="sm mut" style="margin-bottom:-6px">Intensity</div><div class="seg" role="group" aria-label="Intensity">${[['light','Easy'],['mod','Moderate'],['hard','Hard']].map(([v,l])=>`<button data-act="pint" data-v="${v}" class="${c.int===v?'on':''}">${l}</button>`).join('')}</div>${timing('other','Other cardio')}`:'<div class="sm mut">Quick estimate: just the minutes. For an accurate number, use Cardio sessions below.</div>'}</div>${segsCard(c)}</div></div>
  <div class="card stackv"><div><h3>Meals today</h3><div class="seg" role="group" aria-label="Meals per day" style="margin-top:8px">${[['3s','3 meals + snack'],['4','4 meals'],['fit','Fit my schedule']].map(([v,l])=>`<button data-act="mmode" data-v="${v}" class="${(P.mealsMode||S.profile.mealsMode||'3s')===v?'on':''}">${l}</button>`).join('')}</div><p class="sm mut" style="margin:8px 0 0">${{'3s':'Breakfast, lunch and dinner timed around your day, plus one easy snack where it helps most.','4':'Four meals spread across the day, timed around training and shows.','fit':'As many small meals and snacks as your schedule calls for.'}[P.mealsMode||S.profile.mealsMode||'3s']}</p></div><div class="tline"><label for="tm_wake" style="font-size:15px;color:var(--ink);font-weight:800;min-width:76px">Wake up</label><input id="tm_wake" type="time" data-tm="wake" value="${esc(T.wake||'08:00')}"></div><div class="tline"><label for="tm_bed" style="font-size:15px;color:var(--ink);font-weight:800;min-width:76px">Bedtime</label><input id="tm_bed" type="time" data-tm="bed" value="${esc(T.bed||'23:00')}"></div><p class="sm mut" style="margin:0">Meals are spread from when you wake up until about 2 hours before bed.</p></div>
  <div id="daysum">${daySummary()}</div><div id="dayTL">${fuelCard()||tlHint()}</div></div>`}
 
@@ -1088,7 +1137,7 @@ function copyDay(from){const src=S.log[from]||[];if(!src.length)return 0;const L
 function foodEdit(id){const f=byId(id);if(!f)return;const own=id.startsWith('u:'),orig=BASE.find(x=>x.id===id);
  const fld=(k,l,v,t)=>`<label class="sm" style="display:block"><span class="mut">${l}</span><input id="fe_${k}" ${t?'type="number" step="any" inputmode="decimal"':''} value="${esc(v)}" style="width:100%;margin-top:4px"></label>`;
  const o=sheet(`<h3 style="margin:0">Edit food</h3><p class="sm mut" style="margin:0">Changes apply to future logs and sync to your other devices when you’re online. Food you already logged keeps its numbers.</p>
- ${fld('name','Name',f.name)}${fld('serv','Serving',f.serv)}${(!f.brand||f.brand==='Aldi')?(()=>{const u=unitInfo(f)||{};return fld('gps',(u.ml&&!u.g)||LIQ.test(f.name)?'mL in one serving (for mL logging)':'Grams in one serving (for g and oz logging)',u.g?r0(u.g):u.ml?r0(u.ml):'',1)})():''}<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${fld('kcal','Calories',r0(f.kcal),1)}${fld('p','Protein (g)',r1(f.p),1)}${fld('c','Carbs (g)',r1(f.c),1)}${fld('f','Fat (g)',r1(f.f),1)}</div>
+ ${fld('name','Name',f.name)}${fld('serv','Serving',f.serv)}${true?(()=>{const u=unitInfo(f)||{};return fld('gps',(u.ml&&!u.g)||LIQ.test(f.name)?'mL in one serving (for mL logging)':'Grams in one serving (for g and oz logging)',u.g?r0(u.g):u.ml?r0(u.ml):'',1)})():''}<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${fld('kcal','Calories',r0(f.kcal),1)}${fld('p','Protein (g)',r1(f.p),1)}${fld('c','Carbs (g)',r1(f.c),1)}${fld('f','Fat (g)',r1(f.f),1)}</div>
  <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="pri" id="fe_save" style="flex:1">Save</button>${!own&&f.edited?'<button class="ghost" id="fe_reset">Reset to original</button>':''}<button class="ghost" data-close>Cancel</button></div>`);
  const g=k=>o.querySelector('#fe_'+k).value;
  o.querySelector('#fe_save').onclick=()=>{const gp=o.querySelector('#fe_gps')?+g('gps'):0,liqF=LIQ.test(f.name);const v={name:g('name').trim()||f.name,serv:g('serv').trim()||f.serv,...(gp>0?(liqF?{gps:gp,gml:gp}:{gps:gp,gml:0}):{}),kcal:Math.max(0,+g('kcal')||0),p:Math.max(0,+g('p')||0),c:Math.max(0,+g('c')||0),f:Math.max(0,+g('f')||0)};
@@ -1210,6 +1259,9 @@ app.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)re
  else if(a==='addto'){meal=b.dataset.meal;go('add')}
  else if(a==='scan'){scanStart()}
  else if(a==='lognext'){const N=nextMeal(targets(cur),totals(cur));if(!N)return;for(const it of N.items)addEntry(it.f,it.m,N.meal,cur);toast('Logged your '+N.meal.toLowerCase()+' plate · +'+N.items.length*10+' XP');render()}
+ else if(a==='segadd'){segSheet(null)}
+ else if(a==='segedit'){segSheet(+b.dataset.i)}
+ else if(a==='segdel'){const P=S.days[cur];if(!P||!P.cardio)return;const L=segsOf(P.cardio),i=+b.dataset.i,x=L[i];if(!x)return;L.splice(i,1);evaluate(cur);save();if(tab==='day')vDay();else render();toast('Removed '+segName(x),()=>{L.splice(i,0,x);save();if(tab==='day')vDay();else render()})}
  else if(a==='pshows'||a==='pgym'||a==='pcar'||a==='pint'){const P=S.days[cur]=S.days[cur]||{shows:null,gym:null};const c=P.cardio=cardioOf(P);delete P.run;if(a==='pshows')P.shows=+b.dataset.v;else if(a==='pgym')P.gym=b.dataset.v;else if(a==='pcar'){c[b.dataset.v]=!c[b.dataset.v];if(b.dataset.v==='hard5k'&&c.hard5k)c.light5k=false;if(b.dataset.v==='light5k'&&c.light5k)c.hard5k=false}else c.int=b.dataset.v;if(P.shows!==null&&P.gym!==null){award('plan:'+cur,10);evaluate(cur)}save();if(tab==='day')vDay();else vToday()}
  else if(a==='tafter'){const P=S.days[cur]=S.days[cur]||{shows:null,gym:null};const T=P.times=P.times||{};const af=T.afterK=T.afterK||{};af[b.dataset.k]=b.dataset.on==='1';delete T.after;save();vDay()}
  else if(a==='goday'){go('day')}
