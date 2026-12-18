@@ -455,18 +455,35 @@ function sos(){S.stats.sos++;award('sos:'+today(),20,true);save();const T=target
  o.addEventListener('click',e=>{if(e.target===o||e.target.closest('[data-close]'))close();const sl=e.target.closest('[data-sl]');if(sl){const f=byId(sl.dataset.sl);if(f){addEntry(f,1,'Snack',today());toast('Logged '+f.name)}close()}});
  o.querySelector('#tmB').onclick=e=>{let s=600;e.target.disabled=true;e.target.textContent='Breathe. Walk. Water.';iv=setInterval(()=>{s--;const m=o.querySelector('#tm');if(m)m.textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');if(s<=0){clearInterval(iv);if(m)m.textContent='Done';award('sosdone:'+today(),30);save();header()}},1000)};}
 
-function editEntry(id){const L=S.log[cur]||[],e=L.find(x=>x.id===id);if(!e)return;const per={kcal:e.kcal/e.mult,p:e.p/e.mult,c:e.c/e.mult,f:e.f/e.mult};let m=e.mult;
- const o=document.createElement('div');o.className='ov';const prev=()=>`<b class="num">${r0(per.kcal*m)} kcal</b> · P ${r0(per.p*m)} · C ${r0(per.c*m)} · F ${r0(per.f*m)}`;
- o.innerHTML=`<div class="sheet stackv" role="dialog" aria-label="Edit portion"><div style="display:flex;justify-content:space-between;align-items:center"><h2>${esc(e.name)}</h2><button class="x" data-close aria-label="Close">×</button></div><p class="mut" style="margin:0">Serving: ${esc(e.serv)}</p>
- <div class="step"><button data-d="-1" aria-label="Less">−</button><input class="qin" id="eq" type="number" inputmode="decimal" step="0.05" value="${r1(m)}" aria-label="Servings"><button data-d="1" aria-label="More">+</button>${[0.5,0.75,1,1.5,2].map(v=>`<button class="ghost" data-s="${v}">${v}×</button>`).join('')}</div>
- <div id="ep" class="sm mut">${prev()}</div><div><label for="em">Meal</label><select id="em">${MEALS.map(x=>`<option ${x===e.meal?'selected':''}>${x}</option>`).join('')}</select></div>
- <div class="grid2"><button class="ghost" data-del>Remove</button><button class="pri" data-save>Save</button></div></div>`;
- $('#layer').appendChild(o);const inp=o.querySelector('#eq'),upd=()=>{inp.value=r1(m);o.querySelector('#ep').innerHTML=prev()};
- inp.oninput=()=>{const v=parseFloat(inp.value);if(v>0&&v<=50){m=v;o.querySelector('#ep').innerHTML=prev()}};
- o.addEventListener('click',ev=>{const t=ev.target;if(t===o||t.closest('[data-close]')){o.remove();return}
-  if(t.dataset.d){const d=parseFloat(t.dataset.d);m=d>0?Math.min(50,Math.floor(m)+1):(m>1?Math.ceil(m)-1:Math.max(.25,m-.25));upd()}else if(t.dataset.s){m=parseFloat(t.dataset.s);upd()}
-  else if(t.hasAttribute('data-save')){Object.assign(e,{mult:m,kcal:per.kcal*m,p:per.p*m,c:per.c*m,f:per.f*m,meal:o.querySelector('#em').value});evaluate(cur);save();o.remove();render();toast('Updated '+e.name)}
-  else if(t.hasAttribute('data-del')){const i=L.indexOf(e);L.splice(i,1);delete S.xp['log:'+e.id];(S.del=S.del||{})[e.id]=1;save();o.remove();render();toast('Removed '+e.name,()=>{L.splice(i,0,e);S.xp['log:'+e.id]=10;save();render()})}})}
+function editEntry(id){const L=S.log[cur]||[],e=L.find(x=>x.id===id);if(!e)return;const per={kcal:e.kcal/e.mult,p:e.p/e.mult,c:e.c/e.mult,f:e.f/e.mult};
+ const f0=byId(e.fid),f=f0?Object.assign({},f0,{kcal:per.kcal,p:per.p,c:per.c,f:per.f}):null,U=f?unitOpts(f):['srv'],meat=f&&isMeat(f);
+ const am=String(e.amt||'');let unit=/ g( |$)/.test(am)&&U.includes('g')?'g':/ oz( |$)/.test(am)&&U.includes('oz')?'oz':/ mL$/.test(am)&&U.includes('ml')?'ml':'srv';
+ let st=meat?(/ raw$/.test(am)?'raw':/ cooked$/.test(am)?'cooked':baseState(f)):null,m=e.mult;
+ const withSt=fn=>{const s0=qState;qState=st;try{return fn()}finally{qState=s0}};
+ const toAmt=()=>withSt(()=>srvToAmt(f,unit,m)),fromAmt=a=>withSt(()=>amtToSrv(f,unit,a));
+ const stp=f?stepOf(f):.25,UN={srv:'servings',g:'g',oz:'oz',ml:'mL'};
+ const desc=()=>unit==='srv'?(indiv(f||{serv:e.serv,name:e.name})&&stp<1?Math.round(m/stp)+' of '+e.serv.replace(/^\d+\s*/,''):r1(m)+' × '+e.serv):withSt(()=>fmtAmt(unit,toAmt(),f))+' = '+r1(m)+' serving'+(r1(m)==1?'':'s')+' of '+e.serv;
+ const o=document.createElement('div');o.className='ov';
+ const draw=()=>{const a=unit==='srv'?r1(m):unit==='oz'?r1(toAmt()):r0(toAmt());
+  o.innerHTML=`<div class="sheet stackv" role="dialog" aria-label="Edit portion"><div style="display:flex;justify-content:space-between;align-items:center"><h2>${esc(e.name)}</h2><button class="x" data-close aria-label="Close">×</button></div><p class="mut" style="margin:0">Serving: ${esc(e.serv)}</p>
+  ${U.length>1?`<div class="seg" role="radiogroup" aria-label="Measure in">${U.map(u=>`<button role="radio" aria-checked="${unit===u}" data-u="${u}" class="${unit===u?'on':''}">${UN[u]}</button>`).join('')}</div>`:''}
+  ${meat&&unit!=='srv'&&unit!=='ml'?`<div class="seg" role="radiogroup" aria-label="Weighed"><button data-st="raw" class="${st==='raw'?'on':''}">Weighed raw</button><button data-st="cooked" class="${st==='cooked'?'on':''}">Weighed cooked</button></div>`:''}
+  <div class="step"><button data-d="-1" aria-label="Less">−</button><input class="qin" id="eq" type="number" inputmode="decimal" step="any" value="${a}" aria-label="Amount in ${UN[unit]}"><button data-d="1" aria-label="More">+</button><span class="sm mut" style="align-self:center">${UN[unit]}</span></div>
+  ${unit==='srv'?`<div class="chips">${(indiv(f||{serv:e.serv,name:e.name})?[1,2,3,4]:[0.5,0.75,1,1.5,2]).map(v=>`<button class="ghost" data-s="${v}">${v}×</button>`).join('')}</div>`:''}
+  <div id="ep" class="sm"><b>${esc(desc())}</b><br><b class="num">${r0(per.kcal*m)} kcal</b> · P ${r0(per.p*m)} · C ${r0(per.c*m)} · F ${r0(per.f*m)}</div>
+  <div><label for="em">Meal</label><select id="em">${MEALS.map(x=>`<option ${x===e.meal?'selected':''}>${x}</option>`).join('')}</select></div>
+  <div class="grid2"><button class="ghost" data-del>Remove</button><button class="pri" data-save>Save</button></div></div>`;
+  const inp=o.querySelector('#eq');inp.oninput=()=>{const v=parseFloat(inp.value);if(!(v>0))return;const nm=unit==='srv'?v:fromAmt(v);if(nm>0&&nm<=50){m=nm;o.querySelector('#ep').innerHTML=`<b>${esc(desc())}</b><br><b class="num">${r0(per.kcal*m)} kcal</b> · P ${r0(per.p*m)} · C ${r0(per.c*m)} · F ${r0(per.f*m)}`}}};
+ draw();$('#layer').appendChild(o);
+ o.addEventListener('click',ev=>{const t=ev.target.closest('button')||ev.target;if(t===o||t.closest&&t.closest('[data-close]')){o.remove();return}
+  if(t.dataset.u){unit=t.dataset.u;draw();return}
+  if(t.dataset.st){const a=unit!=='srv'?toAmt():null;st=t.dataset.st;if(a!=null)m=fromAmt(a);draw();return}
+  if(t.dataset.d){const d=+t.dataset.d;if(unit==='srv'){const s=stp>=.5?stp:.25;m=Math.max(s,Math.round((m+d*s)/s)*s);if(stp<.5&&d>0&&m>=1)m=Math.round(m*4)/4}else{const s=unit==='oz'?.5:unit==='g'?(toAmt()<50?5:10):10,a=Math.max(s,Math.round((toAmt()+d*s)/s)*s);m=fromAmt(a)}draw();return}
+  if(t.dataset.s){m=+t.dataset.s;draw();return}
+  if(t.hasAttribute('data-save')){const ml=o.querySelector('#em').value,i=L.indexOf(e);const amt=unit==='srv'?(f&&gramPref(f)?riceG(f,m)+' g':''):withSt(()=>fmtAmt(unit,toAmt(),f));
+   const ne=Object.assign({},e,{id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),mult:m,kcal:per.kcal*m,p:per.p*m,c:per.c*m,f:per.f*m,meal:ml});if(amt)ne.amt=amt;else delete ne.amt;
+   (S.del=S.del||{})[e.id]=1;if(S.xp['log:'+e.id]){S.xp['log:'+ne.id]=S.xp['log:'+e.id];delete S.xp['log:'+e.id]}L.splice(i,1,ne);evaluate(cur);save();o.remove();render();toast('Updated '+e.name+(amt?' · '+amt:''),()=>{const j=L.indexOf(ne);if(j>=0){(S.del=S.del||{})[ne.id]=1;const back=Object.assign({},e,{id:Date.now().toString(36)+Math.random().toString(36).slice(2,6)});L.splice(j,1,back);save();render()}})}
+  else if(t.hasAttribute('data-del')){const i=L.indexOf(e);L.splice(i,1);delete S.xp['log:'+e.id];(S.del=S.del||{})[e.id]=1;save();o.remove();render();toast('Removed '+e.name,()=>{const back=Object.assign({},e,{id:Date.now().toString(36)+Math.random().toString(36).slice(2,6)});L.splice(i,0,back);save();render()})}})}
 function addEntry(f,mult,ml,date){const e={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),fid:f.id,name:f.name,serv:f.serv,mult,kcal:f.kcal*mult,p:f.p*mult,c:f.c*mult,f:f.f*mult,tag:f.tag,meal:ml,t:Date.now()};if(gramPref(f))e.amt=riceG(f,mult)+' g';(S.log[date]||(S.log[date]=[])).push(e);award('log:'+e.id,10,true);S.recent=[f.id,...(S.recent||[]).filter(x=>x!==f.id)].slice(0,10);evaluate(date);save();return e}
 
 const TAGMAP={protein:'p',carbs:'c',carb:'c',veg:'v',vegetable:'v',vegetables:'v',fruit:'f',meals:'m',meal:'m',extras:'x',extra:'x',treats:'t',treat:'t',p:'p',c:'c',v:'v',f:'f',m:'m',x:'x',t:'t'};
@@ -731,15 +748,19 @@ function kitchenCard(){const L=haveIds(),H={};for(let i=1;i<=45;i++)for(const e 
 /* ---------- Macro solver: sizes portions so protein, carbs and fat (and so calories) all land on target ----------
  Coordinate descent on relative macro error, with each food held between sensible portion limits, then rounded to
  portions you can actually measure. */
-function cntItem(f){return /egg white|\begg\b|slice|stick|\bbar\b|cake|tortilla|wrap|bagel|link|patty|waffle|cookie|piece/i.test(f.serv+' '+f.name)&&!gramPref(f)}
+const INDIV=/\b(bagels?|wraps?|tortillas?|bars?|waffles?|eggs?|egg whites?|slices?|cakes?|links?|patt(y|ies)|cookies?|muffins?|buns?|rolls?|pieces?|sandwich(es)?|burritos?|tacos?|sticks?|pockets?|pancakes?|biscuits?|croissants?|donuts?|pretzels?|cupcakes?|bites?|nuggets?|wings?|strips?|tenders?|sausages?|hot dogs?|pitas?|english muffins?|thins?|skinnys?|scoops?|cans?|bottles?|cartons?|packets?|pouch(es)?|cups? \(container\))\b/i;
+/* smallest real step for a food, in servings: 1 bagel can't be halved, 2 slices can go down to 1 slice */
+function stepOf(f){if(!f)return .25;if(gramPref(f))return .125;const sv=String(f.serv||'').toLowerCase(),m=sv.match(/^(\d+(?:\.\d+)?)\s*([a-z].*)$/);if(m&&INDIV.test(m[2].split('(')[0])){const n=+m[1]||1;return 1/n}if(/^1\s*\(?/.test(sv)&&INDIV.test(f.name)&&!/\b(cup|oz|g|tbsp|tsp|ml|scoop)\b/.test(sv))return 1;return .25}
+const indiv=f=>stepOf(f)>=.5&&!gramPref(f);
+function cntItem(f){return indiv(f)}
 function solveMacros(vars,fixed,T,lam=.03){const tg=[T.p,T.c,T.f],w=tg.map(v=>1/Math.max(1,v)**2);const A=v=>[v.f.p,v.f.c,v.f.f];
  const res=()=>{const r=[fixed.p-T.p,fixed.c-T.c,fixed.f-T.f];for(const v of vars){const a=A(v);for(let j=0;j<3;j++)r[j]+=a[j]*v.m}return r};
  for(let it=0;it<80;it++){for(const v of vars){if(v.lock)continue;const a=A(v),r=res();let num=0,den=0;for(let j=0;j<3;j++){num+=w[j]*a[j]*r[j];den+=w[j]*a[j]*a[j]}const l=lam*(den||1e-6)/Math.max(.25,v.m0)**2;num+=l*(v.m-v.m0);den+=l;if(den<=0)continue;v.m=Math.min(v.hi,Math.max(v.lo,v.m-num/den))}}
  const err=()=>{const r=res();return r.reduce((a,x,j)=>a+w[j]*x*x,0)};
- for(const v of vars){if(v.lock)continue;const st=cntItem(v.f)?(/bagel|tortilla|wrap|\bbar\b|waffle/i.test(v.f.serv+' '+v.f.name)?.5:1):gramPref(v.f)?.125:.25;v.m=Math.min(v.hi,Math.max(v.lo,Math.round(v.m/st)*st));v.st=st}
+ for(const v of vars){if(v.lock)continue;const st=stepOf(v.f);v.lo=Math.ceil(v.lo/st-1e-9)*st;v.hi=Math.max(v.lo,Math.floor(v.hi/st+1e-9)*st);v.m=Math.min(v.hi,Math.max(v.lo,Math.round(v.m/st)*st));v.st=st}
  for(let pass=0;pass<4;pass++)for(const v of vars){if(v.lock)continue;let best=err();for(const dlt of [v.st,-v.st]){const o=v.m,n=Math.round((o+dlt)/v.st)*v.st;if(n<v.lo-1e-9||n>v.hi+1e-9)continue;v.m=n;const e=err();if(e<best-1e-9)best=e;else v.m=o}}
  const r=res();return{p:r[0],c:r[1],f:r[2]}}
-function bnds(f,m,isAdd){const r=ROLE(f);let lo=isAdd?(cntItem(f)?1:.25):Math.max(.25,m*.5),hi=Math.max(isAdd?0:m,capOf(f));if(r==='x'){hi=Math.max(isAdd?0:m,1.5);if(isAdd)lo=.5}else if(r==='v'||r==='f'){lo=Math.max(lo,Math.min(1,m));hi=Math.max(hi>2?2:hi,m)}else if(r==='c'&&isAdd)lo=Math.max(lo,.5);else if(r==='p'&&isAdd)lo=Math.max(lo,cntItem(f)?Math.ceil(15/Math.max(1,f.p)):Math.min(1,15/Math.max(1,f.p)));return{lo,hi:Math.max(lo,hi)}}
+function bnds(f,m,isAdd){const r=ROLE(f),st=stepOf(f);let lo=isAdd?Math.max(st,.25):Math.max(st,Math.min(m,m*.5)),hi=Math.max(isAdd?0:m,capOf(f));if(r==='x'){hi=Math.max(isAdd?0:m,1.5);if(isAdd)lo=.5}else if(r==='v'||r==='f'){lo=Math.max(lo,Math.min(1,m));hi=Math.max(hi>2?2:hi,m)}else if(r==='c'&&isAdd)lo=Math.max(lo,.5);else if(r==='p'&&isAdd)lo=Math.max(lo,cntItem(f)?Math.ceil(15/Math.max(1,f.p)):Math.min(1,15/Math.max(1,f.p)));return{lo,hi:Math.max(lo,hi)}}
 function capOf(f){const byP=f.p>5?45/f.p:9,byK=(ROLE(f)==='c'?450:700)/Math.max(20,f.kcal);return Math.max(1,Math.min(MAXS[f.name]||4,byP,byK,cntItem(f)?8:6))}
 /* ---------- Swap a meal for one you've eaten before, resized to the same macros ---------- */
 function pastMeals(meal){const M={};for(let i=1;i<=75;i++){const d=addDays(cur,-i),L=(S.log[d]||[]).filter(e=>e.meal===meal&&e.fid&&byId(e.fid));if(!L.length)continue;const key=[...new Set(L.map(e=>e.fid))].sort().join('|');
@@ -768,20 +789,21 @@ function swapSheet(meal){if(swapOnly===null)swapOnly=haveIds().length>0;const T=
 /* ---------- Adjust my day: proposes changes to the planned day, explains each one, applies them only after you review and
    confirm, and keeps an undo. Built-in rules from the plan check, using the foods you actually eat. ---------- */
 function mkEntry(f,mult,ml,extra){const e={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),fid:f.id,name:f.name,serv:f.serv,mult,kcal:f.kcal*mult,p:f.p*mult,c:f.c*mult,f:f.f*mult,tag:f.tag,meal:ml,t:Date.now()};if(gramPref(f))e.amt=riceG(f,mult)+' g';else{const u=unitInfo(f);if(u&&u.g&&extra&&extra.grams)e.amt=r0(u.g*mult)+' g'}return Object.assign(e,extra&&extra.ft!=null?{ft:extra.ft}:{})}
-let ADJ_ONLY=false,ADJ_MISS=[];
-function topPick(meal,role,base,skip){const W=poolWeights(meal,role,base);if(ADJ_ONLY){const K=haveIds().filter(id=>ROLE(byId(id))===role||role==='v'&&ROLE(byId(id))==='f');if(K.length){for(const k in W)if(!K.includes(k))delete W[k];const G={};for(let i=1;i<=45;i++)for(const e of S.log[addDays(cur,-i)]||[])if(e.fid)G[e.fid]=(G[e.fid]||0)+1;for(const id of K)if(!W[id]){const f=byId(id),fit=(guessTimes(f)||[]).includes(meal==='Pre-workout'?'Snack':meal)?1:0;W[id]=fit?1+Math.min(1.5,(G[id]||0)*.1):.3}}else if(!ADJ_MISS.includes(role))ADJ_MISS.push(role)}const ids=Object.keys(W).filter(id=>!(skip||[]).includes(id)).sort((a,b)=>W[b]-W[a]);return ids.length?toF(ids[0]):null}
+let ADJ_ONLY=false,ADJ_MISS=[],ADJ_EXS=new Set();
+function topPick(meal,role,base,skip){const W=poolWeights(meal,role,base);if(ADJ_ONLY){const K=haveIds().filter(id=>ROLE(byId(id))===role||role==='v'&&ROLE(byId(id))==='f');if(K.length){for(const k in W)if(!K.includes(k))delete W[k];const G={};for(let i=1;i<=45;i++)for(const e of S.log[addDays(cur,-i)]||[])if(e.fid)G[e.fid]=(G[e.fid]||0)+1;for(const id of K)if(!W[id]){const f=byId(id),fit=(guessTimes(f)||[]).includes(meal==='Pre-workout'?'Snack':meal)?1:0;W[id]=fit?1+Math.min(1.5,(G[id]||0)*.1):.3}}else if(!ADJ_MISS.includes(role))ADJ_MISS.push(role)}const ids=Object.keys(W).filter(id=>!(skip||[]).includes(id)&&!ADJ_EXS.has(meal+'|'+id)).sort((a,b)=>W[b]-W[a]);return ids.length?toF(ids[0]):null}
 function mealPast(meal,d,wake,W){if(d>today())return false;if(d<today())return true;const now=new Date().getHours()*60+new Date().getMinutes();
  const t=meal==='Breakfast'?wake+45:meal==='Lunch'?750:meal==='Dinner'?1110:meal==='Pre-workout'?(W&&W[0]?W[0].t-45:960):null;return t!=null&&now>t+60}
-function planAdjust(d=cur,only=false){ADJ_ONLY=only&&haveIds().length>0;ADJ_MISS=[];const P=planOf(d),T=targets(d),pr=S.profile,wake=toM(P&&P.times&&P.times.wake)??480,W=trainWin(P);
- const L=(S.log[d]||[]).map(e=>({e,f:byId(e.fid),m:e.mult,m0:e.mult,meal:e.meal,keep:true,edit:!mealPast(e.meal,d,wake,W)&&!(d===today()&&e.meal==='Snack')}));
+function planAdjust(d=cur,only=false,ex){ex=ex||{add:new Set(),keep:new Set()};ADJ_EXS=ex.add;ADJ_ONLY=only&&haveIds().length>0;ADJ_MISS=[];const P=planOf(d),T=targets(d),pr=S.profile,wake=toM(P&&P.times&&P.times.wake)??480,W=trainWin(P);
+ const L=(S.log[d]||[]).map(e=>({e,f:byId(e.fid),m:e.mult,m0:e.mult,meal:e.meal,keep:true,edit:!mealPast(e.meal,d,wake,W)&&!(d===today()&&e.meal==='Snack')&&!ex.keep.has(e.id)}));
  const adds=[],ch=[],q=v=>Math.round(v*4)/4;
  const cur_=()=>{const t={k:0,p:0,c:0,f:0,v:0};for(const x of L)if(x.keep){const s=x.f?x.m:x.e.mult,b=x.f||{kcal:x.e.kcal/x.e.mult,p:x.e.p/x.e.mult,c:x.e.c/x.e.mult,f:x.e.f/x.e.mult,tag:x.e.tag};t.k+=b.kcal*s;t.p+=b.p*s;t.c+=b.c*s;t.f+=b.f*s;if(b.tag==='v'||b.tag==='f')t.v+=s}for(const a of adds){t.k+=a.f.kcal*a.m;t.p+=a.f.p*a.m;t.c+=a.f.c*a.m;t.f+=a.f.f*a.m;if(a.f.tag==='v'||a.f.tag==='f')t.v+=a.m}return t};
  const before=cur_(),open=m=>!mealPast(m,d,wake,W),has=m=>L.some(x=>x.keep&&x.meal===m)||adds.some(a=>a.meal===m);
- const add=(f,m,meal,why)=>{if(!f||!(m>0))return;const ex=adds.find(a=>a.f.id===f.id&&a.meal===meal);if(ex){ex.m=q(ex.m+m);return}adds.push({f,m:q(m),meal,why});};
- const scale=(x,to,why)=>{to=q(Math.max(0,to));if(to===x.m||!x.edit)return;ch.push({kind:'scale',x,from:x.m,to,why});x.m=to};
+ const snap=(f,m)=>{const st=stepOf(f);return Math.max(st,Math.round(m/st)*st)};
+ const add=(f,m,meal,why)=>{if(!f||!(m>0)||ADJ_EXS.has(meal+'|'+f.id))return;const own=L.find(x=>x.keep&&x.edit&&x.f&&x.f.id===f.id&&x.meal===meal);if(own){scale(own,own.m+m,why);own.m0=Math.max(own.m0,own.m);return}const ex=adds.find(a=>a.f.id===f.id&&a.meal===meal);if(ex){ex.m=snap(f,ex.m+m);return}adds.push({f,m:snap(f,m),meal,why});};
+ const scale=(x,to,why)=>{to=x.f?Math.max(stepOf(x.f),Math.round(Math.max(0,to)/stepOf(x.f))*stepOf(x.f)):q(Math.max(0,to));if(to===x.m||!x.edit)return;ch.push({kind:'scale',x,from:x.m,to,why});x.m=to};
  const remove=(x,why)=>{if(!x.edit||!x.keep)return;x.keep=false;ch.push({kind:'rm',x,from:x.m,to:0,why})};
  const mains=['Breakfast','Lunch','Dinner'];
- const pAmt=(pf,need)=>{let m=Math.min(40/pf.p,Math.max(.5,need/pf.p));return /egg white|egg\b|slice|stick|bar|cake/i.test(pf.serv+' '+pf.name)?Math.max(1,Math.round(m)):q(m)};
+ const pAmt=(pf,need)=>{let m=Math.min(40/pf.p,Math.max(.5,need/pf.p));const st=stepOf(pf);return Math.max(st,Math.round(m/st)*st)};
  /* 1. drop what isn't helping */
  for(const x of L){const f=x.f||{};if(x.edit&&LIQ.test(x.e.name)&&x.e.kcal>=60&&x.e.p*4/(x.e.kcal||1)<.4&&!/milk|shake|protein/i.test(x.e.name))remove(x,'Drinks with calories don’t fill you up. I moved those calories into food.')}
  let t=cur_();
@@ -827,35 +849,42 @@ function planAdjust(d=cur,only=false){ADJ_ONLY=only&&haveIds().length>0;ADJ_MISS
   if(vars.length){solveMacros(vars,fixed,T,.05);for(const v of vars){if(v.add)v.ref.m=v.m;else if(Math.abs(v.m-v.ref.m)>1e-6){const x=v.ref,ex=ch.find(c=>c.x===x&&c.kind==='scale');x.m=v.m;if(ex)ex.to=v.m;else ch.push({kind:'scale',x,from:x.m0,to:v.m,why:'Fine-tuned so protein, carbs and fat all land on target.'})}}
    for(const c of ch)if(c.kind==='scale')c.to=c.x.m;for(let i=ch.length-1;i>=0;i--)if(ch[i].kind==='scale'&&Math.abs(ch[i].to-ch[i].from)<1e-6)ch.splice(i,1);for(let i=adds.length-1;i>=0;i--)if(!(adds[i].m>0))adds.splice(i,1)}}
  const after_=cur_();for(const a of adds)a.on=true;for(const c of ch)c.on=true;
- return{d,T,before,after:after_,adds,ch,locked:L.filter(x=>!x.edit).length,only:ADJ_ONLY,miss:ADJ_MISS.slice()}}
+ ADJ_EXS=new Set();return{d,T,before,after:after_,adds,ch,locked:L.filter(x=>!x.edit).length,only:ADJ_ONLY,miss:ADJ_MISS.slice(),ex}}
 let adjOnly=null;
-function adjSheet(){if(adjOnly===null)adjOnly=haveIds().length>0;let A=planAdjust(cur,adjOnly);if(!A.adds.length&&!A.ch.length){toast('Your plan already hits your targets. Nothing to change.');return}
+function adjSheet(){if(adjOnly===null)adjOnly=haveIds().length>0;const ex={add:new Set(),keep:new Set()},exL=[];let A=planAdjust(cur,adjOnly,ex),note='';
+ if(!A.adds.length&&!A.ch.length){toast('Your plan already hits your targets. Nothing to change.');return}
  const o=sheet('');const box=o.querySelector('.sheet');box.style.maxHeight='88vh';box.style.overflow='auto';let ok=false;
- const tot=()=>{const t={k:A.before.k,p:A.before.p,c:A.before.c,f:A.before.f};for(const c of A.ch)if(c.on){const f=c.x.f,dm=(c.kind==='rm'?0:c.to)-c.from;if(f){t.k+=f.kcal*dm;t.p+=f.p*dm;t.c+=f.c*dm;t.f+=f.f*dm}else if(c.kind==='rm'){t.k-=c.x.e.kcal;t.p-=c.x.e.p;t.c-=c.x.e.c;t.f-=c.x.e.f}}for(const a of A.adds)if(a.on){t.k+=a.f.kcal*a.m;t.p+=a.f.p*a.m;t.c+=a.f.c*a.m;t.f+=a.f.f*a.m}return t};
- const amtTxt=(f,m)=>{if(gramPref(f))return riceG(f,m)+' g';const u=unitInfo(f);if(u&&u.g&&/cup|oz|\bg\b|scoop/i.test(f.serv)&&!/egg white/i.test(f.name))return r0(u.g*m)+' g';return r1(m)+' × '+f.serv};
- const rows=[];A.ch.filter(c=>c.kind==='rm').forEach((c,i)=>rows.push({k:'c'+A.ch.indexOf(c),ic:'−',col:'#e4572e',t:'Remove '+c.x.e.name+' ('+c.x.meal+')',why:c.why}));
- A.ch.filter(c=>c.kind==='scale').forEach(c=>{const f=c.x.f;rows.push({k:'c'+A.ch.indexOf(c),ic:'↕',col:'#2f6fde',t:f.name+' ('+c.x.meal+'): '+amtTxt(f,c.from)+' → '+amtTxt(f,c.to),why:c.why})});
- A.adds.forEach((a,i)=>rows.push({k:'a'+i,ic:'+',col:'#1f9d62',t:'Add '+amtTxt(a.f,a.m)+' '+a.f.name+' to '+a.meal.toLowerCase(),why:a.why}));
- const why=[];const B=A.before,T=A.T;if(T.kcal-B.k>150)why.push('your plan was '+r0(T.kcal-B.k).toLocaleString()+' kcal under target');if(B.k-T.kcal>120)why.push('your plan was '+r0(B.k-T.kcal).toLocaleString()+' kcal over target');if(T.p-B.p>15)why.push(r0(T.p-B.p)+' g short on protein');if(A.adds.some(a=>a.meal==='Pre-workout'))why.push('there were no carbs before training');if(A.adds.some(a=>a.f.tag==='v'||a.f.tag==='f'))why.push('there wasn’t much volume to keep you full');
- const draw=()=>{const t=tot(),cell=(v,tg,u)=>`<td class="num" style="text-align:end;padding:4px 6px">${r0(v)}${u}</td>`;
+ const tot=()=>{const t={k:A.before.k,p:A.before.p,c:A.before.c,f:A.before.f};for(const c of A.ch){const f=c.x.f,dm=(c.kind==='rm'?0:c.to)-c.from;if(f){t.k+=f.kcal*dm;t.p+=f.p*dm;t.c+=f.c*dm;t.f+=f.f*dm}else if(c.kind==='rm'){t.k-=c.x.e.kcal;t.p-=c.x.e.p;t.c-=c.x.e.c;t.f-=c.x.e.f}}for(const a of A.adds){t.k+=a.f.kcal*a.m;t.p+=a.f.p*a.m;t.c+=a.f.c*a.m;t.f+=a.f.f*a.m}return t};
+ const amtTxt=(f,m)=>{if(gramPref(f))return riceG(f,m)+' g';const u=unitInfo(f);if(!indiv(f)&&u&&u.g&&/cup|oz|\bg\b|scoop|tbsp/i.test(f.serv))return r0(u.g*m)+' g';const st=stepOf(f);if(indiv(f)&&st<1){const n=Math.round(m/st),w=String(f.serv).replace(/^\d+(\.\d+)?\s*/,'').split('(')[0].trim();return n+' '+(n===1?w.replace(/ies$/,'y').replace(/([^s])s$/,'$1'):w)}return (Math.abs(m-Math.round(m))<1e-6?Math.round(m):r1(m))+' × '+f.serv};
+ const short=n=>n.replace(/^Aldi · /,'');
+ const rows=()=>{const R=[];A.ch.filter(c=>c.kind==='rm').forEach(c=>R.push({key:'k:'+c.x.e.id,ic:'−',col:'#e4572e',t:'Remove '+short(c.x.e.name)+' ('+c.x.meal+')',why:c.why,lab:'Keep '+short(c.x.e.name)+' as planned'}));
+  A.ch.filter(c=>c.kind==='scale').forEach(c=>{const f=c.x.f;R.push({key:'k:'+c.x.e.id,ic:'↕',col:'#2f6fde',t:short(f.name)+' ('+c.x.meal+'): '+amtTxt(f,c.from)+' → '+amtTxt(f,c.to),why:c.why,lab:'Keep '+short(f.name)+' at '+amtTxt(f,c.from)})});
+  A.adds.forEach(a=>R.push({key:'a:'+a.meal+'|'+a.f.id,ic:'+',col:'#1f9d62',t:'Add '+amtTxt(a.f,a.m)+' '+short(a.f.name)+' to '+a.meal.toLowerCase(),why:a.why,lab:'No '+short(a.f.name)+' at '+a.meal.toLowerCase()}));return R};
+ const redo=()=>{const before=new Set(A.adds.map(a=>a.meal+'|'+a.f.name));A=planAdjust(cur,adjOnly,ex);const now=A.adds.filter(a=>!before.has(a.meal+'|'+a.f.name)).map(a=>short(a.f.name)+' ('+a.meal.toLowerCase()+')');note=now.length?'Reworked: now using '+now.join(', ')+'.':'Reworked the portions around that.';ok=false;draw()};
+ const why=()=>{const w=[],B=A.before,T=A.T;if(T.kcal-B.k>150)w.push('your plan was '+r0(T.kcal-B.k).toLocaleString()+' kcal under target');if(B.k-T.kcal>120)w.push('your plan was '+r0(B.k-T.kcal).toLocaleString()+' kcal over target');if(T.p-B.p>15)w.push(r0(T.p-B.p)+' g short on protein');if(T.f-B.f>12)w.push(r0(T.f-B.f)+' g short on fat');if(A.adds.some(a=>a.meal==='Pre-workout'))w.push('there were no carbs before training');if(A.adds.some(a=>a.f.tag==='v'||a.f.tag==='f'))w.push('there wasn’t much volume to keep you full');return w};
+ const status=(t,T)=>{const g=[],ov=[];if(T.p-t.p>8)g.push(r0(T.p-t.p)+' g protein');if(T.c-t.c>12)g.push(r0(T.c-t.c)+' g carbs');if(T.f-t.f>6)g.push(r0(T.f-t.f)+' g fat');if(t.c-T.c>12)ov.push(r0(t.c-T.c)+' g carbs');if(t.f-T.f>6)ov.push(r0(t.f-T.f)+' g fat');if(t.k-T.kcal>90)ov.push(r0(t.k-T.kcal)+' kcal');
+  if(!g.length&&ov.length)return'<p class="sm" style="margin:0;color:#d99a1e">Close: over by '+ov.join(', ')+'. Untick a side (veg, fruit or the snack) and I’ll rework it.</p>';
+  return g.length?'<p class="sm" style="margin:0;color:var(--fat)">Still short '+g.join(', ')+(A.only?'. Your kitchen list doesn’t have enough for that. Add a '+(T.f-t.f>6?'fat source like eggs, avocado, cheese or olive oil':T.p-t.p>8?'protein':'carb')+' to My kitchen, or switch to “Foods I usually eat”.':'. Bring back a food below, or add one yourself.')+'</p>':'<p class="sm" style="margin:0;color:#1f9d62">Protein, carbs and fat all land on target.</p>'};
+ const draw=()=>{const t=tot(),T=A.T,W=why(),cell=(v,u)=>`<td class="num" style="text-align:end;padding:4px 6px">${r0(v)}${u}</td>`;
   box.innerHTML=`<h3 style="margin:0">Adjust ${d2txt(A.d)}</h3>
   <div class="seg" role="group" aria-label="Which foods"><button data-only="1" class="${adjOnly?'on':''}">Only foods I have${haveIds().length?' ('+haveIds().length+')':''}</button><button data-only="0" class="${adjOnly?'':'on'}">Foods I usually eat</button></div>
   ${adjOnly&&!haveIds().length?'<p class="sm" style="margin:0;color:var(--fat)">Your kitchen list is empty, so I used foods you usually eat. Add foods under My kitchen on the Today tab.</p>':''}${A.only&&A.miss.length?'<p class="sm mut" style="margin:0">You have no '+A.miss.map(r=>ROLEN[r].toLowerCase()).join(' or ')+' on your kitchen list, so I used ones you’ve eaten before for those.</p>':''}
-  <p class="sm" style="margin:0"><b>Why:</b> ${esc(why.length?why.join(', ')+'.':'small tweaks for timing and balance.')} Your goal is ${esc(GOALS[S.profile.goal].n.toLowerCase())}, so I aimed for your targets exactly: no extra deficit on top of the one already planned.${A.locked?' Meals that have already happened are left alone.':''}</p>
+  <p class="sm" style="margin:0"><b>Why:</b> ${esc(W.length?W.join(', ')+'.':'small tweaks for timing and balance.')} Your goal is ${esc(GOALS[S.profile.goal].n.toLowerCase())}, so I aimed for your targets exactly: no extra deficit on top of the one already planned.${A.locked?' Meals that already happened, and anything you chose to keep, are left alone.':''}</p>
   <table style="width:100%;border-collapse:collapse;font-size:14px"><tr class="mut"><td></td><td style="text-align:end;padding:4px 6px">kcal</td><td style="text-align:end;padding:4px 6px">Protein</td><td style="text-align:end;padding:4px 6px">Carbs</td><td style="text-align:end;padding:4px 6px">Fat</td></tr>
-  <tr><td class="mut">Now</td>${cell(A.before.k,T.kcal,'')}${cell(A.before.p,T.p,' g')}${cell(A.before.c,T.c,' g')}${cell(A.before.f,T.f,' g')}</tr>
-  <tr><td><b>After</b></td>${cell(t.k,T.kcal,'')}${cell(t.p,T.p,' g')}${cell(t.c,T.c,' g')}${cell(t.f,T.f,' g')}</tr>
-  <tr><td class="mut">Target</td>${cell(T.kcal,0,'')}${cell(T.p,0,' g')}${cell(T.c,0,' g')}${cell(T.f,0,' g')}</tr></table>
-  ${(()=>{const g=[],ov=[];if(T.p-t.p>8)g.push(r0(T.p-t.p)+' g protein');if(T.c-t.c>12)g.push(r0(T.c-t.c)+' g carbs');if(T.f-t.f>6)g.push(r0(T.f-t.f)+' g fat');if(t.c-T.c>12)ov.push(r0(t.c-T.c)+' g carbs');if(t.f-T.f>6)ov.push(r0(t.f-T.f)+' g fat');if(t.k-T.kcal>90)ov.push(r0(t.k-T.kcal)+' kcal');if(!g.length&&ov.length)return'<p class="sm" style="margin:0;color:#d99a1e">Close: over by '+ov.join(', ')+', because of minimum portions. Untick a side (veg, fruit or the snack) to trim it.</p>';return g.length?'<p class="sm" style="margin:0;color:var(--fat)">Still short '+g.join(', ')+(A.only?'. Your kitchen list doesn’t have enough foods for that. Add a '+(T.f-t.f>6?'fat source like eggs, avocado, cheese or olive oil':T.p-t.p>8?'protein':'carb')+' to My kitchen, or switch to “Foods I usually eat”.':'. Untick fewer changes or add a food.')+'</p>':'<p class="sm" style="margin:0;color:#1f9d62">Protein, carbs and fat all land on target.</p>'})()}
-  <div class="sm mut">Review each change. Untick any you don’t want.</div>
-  ${rows.map(r=>{const on=r.k[0]==='a'?A.adds[+r.k.slice(1)].on:A.ch[+r.k.slice(1)].on;return`<label style="display:flex;gap:10px;align-items:flex-start;margin:0 0 8px;cursor:pointer"><input type="checkbox" data-row="${r.k}" ${on?'checked':''} style="width:22px;height:22px;margin-top:2px;flex:none"><div style="flex:1"><b style="color:${r.col}">${r.ic}</b> <b>${esc(r.t)}</b><div class="sm mut">${esc(r.why)}</div></div></label>`}).join('')}
+  <tr><td class="mut">Now</td>${cell(A.before.k,'')}${cell(A.before.p,' g')}${cell(A.before.c,' g')}${cell(A.before.f,' g')}</tr>
+  <tr><td><b>After</b></td>${cell(t.k,'')}${cell(t.p,' g')}${cell(t.c,' g')}${cell(t.f,' g')}</tr>
+  <tr><td class="mut">Target</td>${cell(T.kcal,'')}${cell(T.p,' g')}${cell(T.c,' g')}${cell(T.f,' g')}</tr></table>
+  ${status(t,T)}${note?`<p class="sm" style="margin:0;color:#2f6fde"><b>${esc(note)}</b></p>`:''}
+  <div class="sm mut">Untick anything you don’t want. I’ll find an alternative and rework the portions so your macros still land.</div>
+  ${rows().map(r=>`<label style="display:flex;gap:10px;align-items:flex-start;margin:0 0 8px;cursor:pointer"><input type="checkbox" data-key="${esc(r.key)}" data-lab="${esc(r.lab)}" checked style="width:22px;height:22px;margin-top:2px;flex:none"><div style="flex:1"><b style="color:${r.col}">${r.ic}</b> <b>${esc(r.t)}</b><div class="sm mut">${esc(r.why)}</div></div></label>`).join('')||'<p class="sm mut" style="margin:0">No changes left.</p>'}
+  ${exL.length?`<div class="sm mut" style="margin-top:4px">You said no to</div><div class="chips wrap">${exL.map((x,i)=>`<button data-back="${i}" title="Bring back">${esc(x.lab)} ↺</button>`).join('')}</div>`:''}
   <label style="display:flex;gap:10px;align-items:center;padding:10px;border:1px solid var(--line);border-radius:12px;cursor:pointer"><input type="checkbox" id="adjOk" ${ok?'checked':''} style="width:22px;height:22px;flex:none"><span><b>I’ve reviewed these changes and I’m okay with them.</b></span></label>
-  <div style="display:flex;gap:8px"><button class="ghost" data-close style="flex:1">Cancel</button><button class="pri" id="adjGo" style="flex:2" ${ok?'':'disabled'}>Apply changes</button></div>
+  <div style="display:flex;gap:8px"><button class="ghost" data-close style="flex:1">Cancel</button><button class="pri" id="adjGo" style="flex:2" ${ok&&(A.adds.length||A.ch.length)?'':'disabled'}>Apply changes</button></div>
   <p class="sm mut" style="margin:0">You can undo all of it afterwards from the Plan check card.</p>`};
  draw();
- o.addEventListener('click',e=>{const b=e.target.closest('[data-only]');if(!b)return;adjOnly=b.dataset.only==='1';o.remove();adjSheet()});
- o.addEventListener('change',e=>{const k=e.target.dataset.row;if(k){(k[0]==='a'?A.adds[+k.slice(1)]:A.ch[+k.slice(1)]).on=e.target.checked;draw();return}if(e.target.id==='adjOk'){ok=e.target.checked;draw()}});
- o.addEventListener('click',e=>{if(e.target.id!=='adjGo'||!ok)return;applyAdjust(A);o.remove()})}
+ o.addEventListener('click',e=>{const b=e.target.closest('[data-only]');if(b){adjOnly=b.dataset.only==='1';note='';redo();return}const bk=e.target.closest('[data-back]');if(bk){const x=exL.splice(+bk.dataset.back,1)[0];if(x){if(x.key.startsWith('a:'))ex.add.delete(x.key.slice(2));else ex.keep.delete(x.key.slice(2))}redo();note='Brought back. '+note;draw();return}
+  if(e.target.id==='adjGo'&&ok){for(const a of A.adds)a.on=true;for(const c of A.ch)c.on=true;applyAdjust(A);o.remove()}});
+ o.addEventListener('change',e=>{const k=e.target.dataset.key;if(k&&!e.target.checked){exL.push({key:k,lab:e.target.dataset.lab});if(k.startsWith('a:'))ex.add.add(k.slice(2));else ex.keep.add(k.slice(2));redo();return}if(e.target.id==='adjOk'){ok=e.target.checked;draw()}})}
 const d2txt=d=>d===today()?'today':pretty(d);
 function applyAdjust(A){const d=A.d,prev=JSON.parse(JSON.stringify(S.log[d]||[]));const Lg=S.log[d]||(S.log[d]=[]);S.del=S.del||{};let n=0;
  for(const c of A.ch){if(!c.on)continue;const i=Lg.findIndex(e=>e.id===c.x.e.id);if(i<0)continue;S.del[c.x.e.id]=1;delete S.xp['log:'+c.x.e.id];Lg.splice(i,1);n++;
