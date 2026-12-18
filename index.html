@@ -321,7 +321,7 @@ const CH=[
 {id:'prot',n:'Hit your protein target',auto:1,test:(t,d)=>t.p>=targets(d).p},
 {id:'fruit',n:'Have fruit instead of a treat',auto:1,test:t=>t.fr>=1&&t.tr===0},
 {id:'log3',n:'Log 3 or more meals',auto:1,test:t=>t.n>=3},
-{id:'every',n:'Get 20 g of protein at breakfast, lunch and dinner',auto:1,test:(t,d)=>{const by={};for(const e of S.log[d]||[])if(e.meal!=='Snack')by[e.meal]=(by[e.meal]||0)+e.p;const v=Object.values(by);return v.length>=3&&v.every(x=>x>=20)}},
+{id:'every',n:'Get 20 g of protein at breakfast, lunch and dinner',auto:1,test:(t,d)=>{const by={};for(const e of S.log[d]||[])if(e.meal!=='Snack'&&e.meal!=='Pre-workout')by[e.meal]=(by[e.meal]||0)+e.p;const v=Object.values(by);return v.length>=3&&v.every(x=>x>=20)}},
 {id:'notreat',n:'No treats today',auto:0},{id:'sauce',n:'Keep sauces and dressings to one serving',auto:0},{id:'half',n:'Make half your plate veg at one meal',auto:0},
 {id:'seconds',n:'No second helpings',auto:0},{id:'water',n:'Drink 3 litres of water',auto:0},{id:'prelog',n:'Log a meal before you eat it',auto:0},
 {id:'slow',n:'Take 20 minutes to eat dinner',auto:0},{id:'walk',n:'Walk for 10 minutes after a meal',auto:0}];
@@ -342,7 +342,7 @@ const BADGES=[['first','First log','Log your first food',s=>s.meals>=1],['s3','T
 const EMBED=(()=>{try{return window.parent!==window}catch(e){return true}})();const TABS=['today','day','add','lib','me','train'];
 let tab=S.setup?(TABS.includes(location.hash.slice(1))?location.hash.slice(1):'today'):'plan',cur=today(),cat='all',q='',openFood=null,qty=1;
 const mealNow=()=>{const h=new Date().getHours();return h<10?'Breakfast':h<15?'Lunch':h<21?'Dinner':'Snack'};let meal=mealNow();
-const MEALS=['Breakfast','Lunch','Dinner','Snack'];
+const MEALS=['Breakfast','Lunch','Pre-workout','Dinner','Snack'];
 
 function toast(msg,undo){const l=$('#layer');const t=document.createElement('div');t.className='toast';t.innerHTML='<span></span>';t.firstChild.textContent=msg;if(undo){const b=document.createElement('button');b.textContent='Undo';b.onclick=()=>{undo();t.remove()};t.appendChild(b)}l.querySelectorAll('.toast').forEach(x=>x.remove());l.appendChild(t);setTimeout(()=>t.remove(),undo?5000:2400)}
 
@@ -620,7 +620,7 @@ function fuelSlots(d){const P=planOf(d);if(!P||P.shows===null||P.gym===null||!P.
    else{x.kind='smeal';x.label=(first?'Breakfast · ':'')+'Pre-show meal';x.why='About '+Math.round(gapN/60)+' hour'+(Math.round(gapN/60)===1?'':'s')+' before '+nm(next)+': protein plus easy carbs, light on fat and fibre, so you feel light on stage.'}return}
   if(x.label==='Meal'||x.kind==='meal'){const h=x.t/60;x.kind='meal';x.label=h<10.5?'Breakfast':h<15?'Lunch':h<17.5?'Afternoon meal':h<21?'Dinner':'Evening meal'}});
  for(const x of out)if(x.main){if(x.kind==='quick'||x.kind==='between')x.kind='smeal';if(x.label!==x.mealName&&!x.label.startsWith(x.mealName))x.label=x.mealName+' · '+x.label.replace(/^Breakfast · /,'').replace(/^Quick /,'').replace(/^Recovery snack before/,'light recovery meal before').replace(/^./,c=>c.toLowerCase())}
- for(const x of out){const h=x.t/60;x.logAs=x.main?(x.mealName==='Afternoon meal'?'Snack':x.mealName):x.isSnack?'Snack':x.kind==='quick'||x.kind==='between'?'Snack':h<11?'Breakfast':h<16?'Lunch':h<22?'Dinner':'Snack';x.eaten=[]}
+ for(const x of out){const h=x.t/60;x.logAs=x.main?(x.mealName==='Afternoon meal'?'Snack':x.mealName):x.isSnack?'Snack':x.kind==='quick'&&/train/i.test(x.label||'')?'Pre-workout':x.kind==='quick'||x.kind==='between'?'Snack':h<11?'Breakfast':h<16?'Lunch':h<22?'Dinner':'Snack';x.eaten=[]}
  const LG=S.log[d]||[],td=today(),nowM=d===td?new Date().getHours()*60+new Date().getMinutes():d<td?1e9:-1;
  for(const e of LG){let best=e.ft!=null?out.find(x=>x.t===e.ft):null;if(!best){const dt=new Date(e.t),em=dt.getHours()*60+dt.getMinutes(),c=out.filter(x=>x.logAs===e.meal),pool=c.length?c:out;best=pool.reduce((a,x)=>!a||Math.abs(x.t-em)<Math.abs(a.t-em)?x:a,null)}if(best)best.eaten.push(e)}
  const Tg=targets(d),ate=totals(d),Rm={p:Math.max(0,Tg.p-ate.p),c:Math.max(0,Tg.c-ate.c),f:Math.max(0,Tg.f-ate.f)};
@@ -701,7 +701,7 @@ function dayAdvice(d=cur){const P=planOf(d),T=targets(d),t=totals(d),L=S.log[d]|
   else add('tip','Protein after '+w.n,'Within 2 hours after '+fmtT(w.end)+', get 30–40 g protein plus carbs, like '+(idea([['Chicken breast, grilled',1,'4 oz chicken'],['White rice',1,'160 g rice']])||'chicken and rice')+'.')}
  if(P&&P.gym==='rest'&&!W.length&&P.shows!==null)add('ok','Rest day timing','No pre-workout carbs needed. Put carbs where you’re hungriest, and keep protein in every meal.');
  /* 3. protein spread */
- const byM={};for(const e of L)if(e.meal!=='Snack')byM[e.meal]=(byM[e.meal]||0)+e.p;
+ const byM={};for(const e of L)if(e.meal!=='Snack'&&e.meal!=='Pre-workout')byM[e.meal]=(byM[e.meal]||0)+e.p;
  const lowM=Object.entries(byM).filter(([m,p])=>p<25);
  if(lowM.length)add('tip','Protein spread',lowM.map(([m,p])=>m+' has '+r0(p)+' g').join(', ')+'. Aim for 25–40 g at each meal for fullness and muscle. Easy adds: '+(idea([['Egg whites',5,'5 egg whites']])||'egg whites')+' or '+(idea([['Greek yogurt, nonfat',1,'a Greek yogurt']])||'Greek yogurt')+'.');
  else if(Object.keys(byM).length>=2)add('ok','Protein spread','Every meal so far has 25 g or more.');
@@ -717,9 +717,95 @@ function dayAdvice(d=cur){const P=planOf(d),T=targets(d),t=totals(d),L=S.log[d]|
  if(t.n&&rem>200){const rp=Math.max(0,T.p-t.p),rc=Math.max(0,T.c-t.c),rf=Math.max(0,T.f-t.f);const tips=[];if(rp>40)tips.push('lean protein first');if(rc>60)tips.push('a real carb portion');if(rf<8)tips.push('keep added fat low');else if(rf>T.f*.5&&late)tips.push('add some fat (eggs, cheese or peanut butter)');
   add('tip','To finish the day','Left: '+r0(rp)+' g protein, '+r0(rc)+' g carbs, '+r0(rf)+' g fat'+(tips.length?'. Build the rest around '+tips.join(', ')+'.':'.'))}
  const ord={warn:0,tip:1,ok:2};out.sort((a,b)=>ord[a.lv]-ord[b.lv]);return{head,items:out.slice(0,7)}}
+/* ---------- Adjust my day: proposes changes to the planned day, explains each one, applies them only after you review and
+   confirm, and keeps an undo. Built-in rules from the plan check, using the foods you actually eat. ---------- */
+function mkEntry(f,mult,ml,extra){const e={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),fid:f.id,name:f.name,serv:f.serv,mult,kcal:f.kcal*mult,p:f.p*mult,c:f.c*mult,f:f.f*mult,tag:f.tag,meal:ml,t:Date.now()};if(gramPref(f))e.amt=riceG(f,mult)+' g';else{const u=unitInfo(f);if(u&&u.g&&extra&&extra.grams)e.amt=r0(u.g*mult)+' g'}return Object.assign(e,extra&&extra.ft!=null?{ft:extra.ft}:{})}
+function topPick(meal,role,base,skip){const W=poolWeights(meal,role,base);const ids=Object.keys(W).filter(id=>!(skip||[]).includes(id)).sort((a,b)=>W[b]-W[a]);return ids.length?toF(ids[0]):null}
+function mealPast(meal,d,wake,W){if(d>today())return false;if(d<today())return true;const now=new Date().getHours()*60+new Date().getMinutes();
+ const t=meal==='Breakfast'?wake+45:meal==='Lunch'?750:meal==='Dinner'?1110:meal==='Pre-workout'?(W&&W[0]?W[0].t-45:960):null;return t!=null&&now>t+60}
+function planAdjust(d=cur){const P=planOf(d),T=targets(d),pr=S.profile,wake=toM(P&&P.times&&P.times.wake)??480,W=trainWin(P);
+ const L=(S.log[d]||[]).map(e=>({e,f:byId(e.fid),m:e.mult,meal:e.meal,keep:true,edit:!mealPast(e.meal,d,wake,W)&&!(d===today()&&e.meal==='Snack')}));
+ const adds=[],ch=[],q=v=>Math.round(v*4)/4;
+ const cur_=()=>{const t={k:0,p:0,c:0,f:0,v:0};for(const x of L)if(x.keep){const s=x.f?x.m:x.e.mult,b=x.f||{kcal:x.e.kcal/x.e.mult,p:x.e.p/x.e.mult,c:x.e.c/x.e.mult,f:x.e.f/x.e.mult,tag:x.e.tag};t.k+=b.kcal*s;t.p+=b.p*s;t.c+=b.c*s;t.f+=b.f*s;if(b.tag==='v'||b.tag==='f')t.v+=s}for(const a of adds){t.k+=a.f.kcal*a.m;t.p+=a.f.p*a.m;t.c+=a.f.c*a.m;t.f+=a.f.f*a.m;if(a.f.tag==='v'||a.f.tag==='f')t.v+=a.m}return t};
+ const before=cur_(),open=m=>!mealPast(m,d,wake,W),has=m=>L.some(x=>x.keep&&x.meal===m)||adds.some(a=>a.meal===m);
+ const add=(f,m,meal,why)=>{if(!f||!(m>0))return;const ex=adds.find(a=>a.f.id===f.id&&a.meal===meal);if(ex){ex.m=q(ex.m+m);return}adds.push({f,m:q(m),meal,why});};
+ const scale=(x,to,why)=>{to=q(Math.max(0,to));if(to===x.m||!x.edit)return;ch.push({kind:'scale',x,from:x.m,to,why});x.m=to};
+ const remove=(x,why)=>{if(!x.edit||!x.keep)return;x.keep=false;ch.push({kind:'rm',x,from:x.m,to:0,why})};
+ const mains=['Breakfast','Lunch','Dinner'];
+ const pAmt=(pf,need)=>{let m=Math.min(40/pf.p,Math.max(.5,need/pf.p));return /egg white|egg\b|slice|stick|bar|cake/i.test(pf.serv+' '+pf.name)?Math.max(1,Math.round(m)):q(m)};
+ /* 1. drop what isn't helping */
+ for(const x of L){const f=x.f||{};if(x.edit&&LIQ.test(x.e.name)&&x.e.kcal>=60&&x.e.p*4/(x.e.kcal||1)<.4&&!/milk|shake|protein/i.test(x.e.name))remove(x,'Drinks with calories don’t fill you up. I moved those calories into food.')}
+ let t=cur_();
+ if(t.k>T.kcal+100)for(const x of L.filter(x=>x.keep&&x.edit&&x.e.tag==='t').sort((a,b)=>b.e.kcal-a.e.kcal)){if(cur_().k<=T.kcal+50)break;remove(x,'You’re over target, and this treat is the easiest thing to cut without losing protein or fuel.')}
+ t=cur_();if(t.f>T.f+15)for(const x of L.filter(x=>x.keep&&x.edit&&ROLE(x.f)==='x')){const over=cur_().f-T.f;if(over<=8)break;const per=(x.f||{f:0}).f;if(per<=0)continue;const nm=Math.max(0,x.m-over/per);nm<.25?remove(x,'Fat is well over target. This adds fat without much protein or fullness.'):scale(x,nm,'Fat is over target, so a smaller portion of this.')}
+ /* 2. pre-workout carbs */
+ const w0=W.find(w=>open('Pre-workout')||d>today());
+ if(w0){const preC=L.filter(x=>x.keep).map(x=>({x,mm:entMin(x.e,d,wake)})).filter(o=>o.x.meal==='Pre-workout'||o.mm!=null&&o.mm>=w0.t-180&&o.mm<=w0.t-10).reduce((a,o)=>a+(o.x.f?o.x.f.c*o.x.m:o.x.e.c),0)+adds.filter(a=>a.meal==='Pre-workout').reduce((a,b)=>a+b.f.c*b.m,0);
+  if(preC<20&&open('Pre-workout')){const cf=topPick('Pre-workout','c',['Aldi · Simply Nature rice cake','Banana','Aldi · Caramel rice cake','Rice cake, plain'])||FN('Banana');if(cf){let m=Math.min(MAXS[cf.name]||4,Math.max(1,Math.round(28/Math.max(1,cf.c))));const hon=/rice cake/i.test(cf.name)?FN('Aldi · Berryhill pure honey'):null;if(hon)m=Math.min(m,3);
+    const why='Fast carbs 30–90 min before '+w0.n+' at '+fmtT(w0.t)+' fuel your session and help keep strength on a cut.';add(cf,m,'Pre-workout',why);if(hon)add(hon,1,'Pre-workout','Honey goes with the rice cakes for quick carbs before training.');
+}}
+  /* 3. post-workout protein */
+  const after=mains.find(m=>{const mt=m==='Breakfast'?wake+45:MEALT[m];return mt>=w0.end-30&&open(m)});
+  if(after&&has(after)){const pp=L.filter(x=>x.keep&&x.meal===after).reduce((a,x)=>a+(x.f?x.f.p*x.m:x.e.p),0)+adds.filter(a=>a.meal===after).reduce((a,b)=>a+b.f.p*b.m,0);
+   if(pp<30){const pf=topPick(after,'p',after==='Breakfast'?['Greek yogurt, nonfat','Egg whites']:['Chicken breast, grilled']);if(pf&&pf.p>0)add(pf,pAmt(pf,35-pp),after,'Your first meal after '+w0.n+' should have 30–40 g protein to start recovery.')}}}
+ /* 5. protein in every meal */
+ for(const m of mains){if(!open(m)||!has(m))continue;const pp=L.filter(x=>x.keep&&x.meal===m).reduce((a,x)=>a+(x.f?x.f.p*x.m:x.e.p),0)+adds.filter(a=>a.meal===m).reduce((a,b)=>a+b.f.p*b.m,0);
+  if(pp<25){const pf=topPick(m,'p',m==='Breakfast'?['Egg whites','Greek yogurt, nonfat']:['Chicken breast, grilled']);if(pf&&pf.p>0)add(pf,pAmt(pf,30-pp),m,m+' had only '+r0(pp)+' g protein. 25–40 g per meal keeps you fuller and protects muscle.')}}
+ /* 4. fill empty meals with your usual foods */
+ t=cur_();const empty=mains.filter(m=>open(m)&&!has(m));
+ if(empty.length&&T.kcal-t.k>250){const left={k:T.kcal-t.k,p:Math.max(0,T.p-t.p),c:Math.max(0,T.c-t.c),f:Math.max(0,T.f-t.f)},ws=empty.reduce((a,m)=>a+WT[m],0);
+  const snk=empty.length===1&&left.k>800&&!has('Snack')&&open('Snack')?Math.min(300,left.k*.25):0;if(snk){left.p=Math.max(0,left.p-18);left.c=Math.max(0,left.c-18)}left.k-=snk;
+  for(const m of empty){const w=WT[m]/ws,M=suggest(m,{k:left.k*w*.95,p:left.p*w,c:left.c*w,f:left.f*w,vegLow:t.v<2},(S.mseed||{})[d+':'+m]||0);for(const it of M.items)add(it.f,it.m,m,'Fills your '+m.toLowerCase()+' with foods you usually eat, sized to your remaining macros.')}
+  if(snk){const sp=topPick('Snack','p',['Greek yogurt, nonfat']),sf=topPick('Snack','f',['Strawberries','Banana']);if(sp&&sp.p>0)add(sp,Math.max(1,Math.round(Math.min(2,(snk*.6)/sp.kcal))),'Snack','Splits the rest of your calories so dinner isn’t huge: an evening protein snack keeps hunger away before bed.');if(sf)add(sf,1,'Snack','Fruit with the snack for volume.')}}
+ /* 6. volume for fullness */
+ t=cur_();if(t.v<3){const vm=['Dinner','Lunch'].find(m=>open(m)&&has(m));if(vm){const vf=topPick(vm,'v',['Broccoli','Mixed vegetables','Green beans']);if(vf)add(vf,1,vm,'Veg adds volume for very few calories, so you feel full on a cut.')}
+  if(cur_().v<3&&open('Breakfast')&&has('Breakfast')){const ff=topPick('Breakfast','f',['Strawberries','Aldi · Season\'s Choice frozen blueberries','Blueberries']);if(ff)add(ff,1,'Breakfast','Fruit with breakfast adds fiber and volume for a few calories.')}}
+ /* 7. hit calories and macros */
+ t=cur_();
+ if(t.f<T.f*.8){const fm=['Breakfast','Lunch','Dinner'].find(m=>open(m)&&has(m));if(fm){const xf=topPick(fm,'x',fm==='Breakfast'?['Aldi · Peanut Delight creamy peanut butter','Avocado']:['Avocado','Olive oil']);if(xf&&xf.f>0)add(xf,Math.min(1,Math.max(.5,q((T.f*.9-t.f)/xf.f))),fm,'Fat was well under target. Some fat keeps hormones and joints healthy.')}}
+ t=cur_();
+ if(T.kcal-t.k>150){let gap=T.kcal-t.k;for(const x of L.filter(x=>x.keep&&x.edit&&x.f&&ROLE(x.f)==='c').concat([]).sort((a,b)=>b.f.kcal*b.m-a.f.kcal*a.m)){if(gap<=80)break;const cap=MAXS[x.f.name]||3,nm=Math.min(cap,x.m+gap/x.f.kcal);if(nm>x.m+.2){const before_=x.m;scale(x,nm,'You were '+r0(T.kcal-t.k)+' kcal under target. More of a carb you already eat, so you’re not undereating.');gap-=(x.m-before_)*x.f.kcal}}
+  for(const a of adds.filter(a=>ROLE(a.f)==='c')){if(gap<=80)break;const cap=MAXS[a.f.name]||3,nm=Math.min(cap,q(a.m+gap/a.f.kcal));gap-=(nm-a.m)*a.f.kcal;a.m=nm}
+  if(gap>150){const cm=['Dinner','Lunch','Breakfast'].find(m=>open(m)&&has(m));if(cm){const cf=topPick(cm,'c',cm==='Breakfast'?['Aldi · L\'oven Fresh Bagel Skinnys (bagel thins)','Banana']:['White rice']);if(cf)add(cf,Math.min(MAXS[cf.name]||2,Math.max(.5,q(gap/cf.kcal))),cm,'You were still '+r0(gap)+' kcal short. This brings you up to target so the deficit stays where it’s planned.')}}}
+ else if(t.k-T.kcal>120){let over=t.k-T.kcal;for(const a of adds.filter(a=>ROLE(a.f)==='c'&&a.meal!=='Pre-workout').sort((x,y)=>y.f.kcal*y.m-x.f.kcal*x.m)){if(over<=60)break;const nm=Math.max(.5,q(a.m-over/a.f.kcal));over-=(a.m-nm)*a.f.kcal;a.m=nm}
+  for(const x of L.filter(x=>x.keep&&x.edit&&x.f&&ROLE(x.f)==='c'&&x.meal!=='Pre-workout').sort((a,b)=>b.f.kcal*b.m-a.f.kcal*a.m)){if(over<=60)break;const nm=Math.max(.5,x.m-over/x.f.kcal);if(nm<x.m-.2){const b0=x.m;scale(x,nm,(adds.some(a=>a.meal==='Pre-workout')?'Smaller portion so your pre-workout carbs come out of a meal instead of adding on top.':'You were over target. Trimming carbs first keeps your protein intact.'));over-=(b0-x.m)*x.f.kcal}}}
+ t=cur_();if(T.p-t.p>15){const m=mains.filter(m=>open(m)&&has(m)).sort((a,b)=>WT[b]-WT[a])[0];if(m){const pf=topPick(m,'p',['Chicken breast, grilled']);if(pf&&pf.p>0)add(pf,pAmt(pf,T.p-t.p),m,'Still '+r0(T.p-t.p)+' g short on protein.')}}
+ const after_=cur_();for(const a of adds)a.on=true;for(const c of ch)c.on=true;
+ return{d,T,before,after:after_,adds,ch,locked:L.filter(x=>!x.edit).length}}
+function adjSheet(){const A=planAdjust(cur);if(!A.adds.length&&!A.ch.length){toast('Your plan already looks right. Nothing to change.');return}
+ const o=sheet('');const box=o.querySelector('.sheet');box.style.maxHeight='88vh';box.style.overflow='auto';let ok=false;
+ const tot=()=>{const t={k:A.before.k,p:A.before.p,c:A.before.c,f:A.before.f};for(const c of A.ch)if(c.on){const f=c.x.f,dm=(c.kind==='rm'?0:c.to)-c.from;if(f){t.k+=f.kcal*dm;t.p+=f.p*dm;t.c+=f.c*dm;t.f+=f.f*dm}else if(c.kind==='rm'){t.k-=c.x.e.kcal;t.p-=c.x.e.p;t.c-=c.x.e.c;t.f-=c.x.e.f}}for(const a of A.adds)if(a.on){t.k+=a.f.kcal*a.m;t.p+=a.f.p*a.m;t.c+=a.f.c*a.m;t.f+=a.f.f*a.m}return t};
+ const amtTxt=(f,m)=>{if(gramPref(f))return riceG(f,m)+' g';const u=unitInfo(f);if(u&&u.g&&/cup|oz|\bg\b|scoop/i.test(f.serv)&&!/egg white/i.test(f.name))return r0(u.g*m)+' g';return r1(m)+' × '+f.serv};
+ const rows=[];A.ch.filter(c=>c.kind==='rm').forEach((c,i)=>rows.push({k:'c'+A.ch.indexOf(c),ic:'−',col:'#e4572e',t:'Remove '+c.x.e.name+' ('+c.x.meal+')',why:c.why}));
+ A.ch.filter(c=>c.kind==='scale').forEach(c=>{const f=c.x.f;rows.push({k:'c'+A.ch.indexOf(c),ic:'↕',col:'#2f6fde',t:f.name+' ('+c.x.meal+'): '+amtTxt(f,c.from)+' → '+amtTxt(f,c.to),why:c.why})});
+ A.adds.forEach((a,i)=>rows.push({k:'a'+i,ic:'+',col:'#1f9d62',t:'Add '+amtTxt(a.f,a.m)+' '+a.f.name+' to '+a.meal.toLowerCase(),why:a.why}));
+ const why=[];const B=A.before,T=A.T;if(T.kcal-B.k>150)why.push('your plan was '+r0(T.kcal-B.k).toLocaleString()+' kcal under target');if(B.k-T.kcal>120)why.push('your plan was '+r0(B.k-T.kcal).toLocaleString()+' kcal over target');if(T.p-B.p>15)why.push(r0(T.p-B.p)+' g short on protein');if(A.adds.some(a=>a.meal==='Pre-workout'))why.push('there were no carbs before training');if(A.adds.some(a=>a.f.tag==='v'||a.f.tag==='f'))why.push('there wasn’t much volume to keep you full');
+ const draw=()=>{const t=tot(),cell=(v,tg,u)=>`<td class="num" style="text-align:end;padding:4px 6px">${r0(v)}${u}</td>`;
+  box.innerHTML=`<h3 style="margin:0">Adjust ${d2txt(A.d)}</h3>
+  <p class="sm" style="margin:0"><b>Why:</b> ${esc(why.length?why.join(', ')+'.':'small tweaks for timing and balance.')} Your goal is ${esc(GOALS[S.profile.goal].n.toLowerCase())}, so I aimed for your targets exactly: no extra deficit on top of the one already planned.${A.locked?' Meals that have already happened are left alone.':''}</p>
+  <table style="width:100%;border-collapse:collapse;font-size:14px"><tr class="mut"><td></td><td style="text-align:end;padding:4px 6px">kcal</td><td style="text-align:end;padding:4px 6px">Protein</td><td style="text-align:end;padding:4px 6px">Carbs</td><td style="text-align:end;padding:4px 6px">Fat</td></tr>
+  <tr><td class="mut">Now</td>${cell(A.before.k,T.kcal,'')}${cell(A.before.p,T.p,' g')}${cell(A.before.c,T.c,' g')}${cell(A.before.f,T.f,' g')}</tr>
+  <tr><td><b>After</b></td>${cell(t.k,T.kcal,'')}${cell(t.p,T.p,' g')}${cell(t.c,T.c,' g')}${cell(t.f,T.f,' g')}</tr>
+  <tr><td class="mut">Target</td>${cell(T.kcal,0,'')}${cell(T.p,0,' g')}${cell(T.c,0,' g')}${cell(T.f,0,' g')}</tr></table>
+  <div class="sm mut">Review each change. Untick any you don’t want.</div>
+  ${rows.map(r=>{const on=r.k[0]==='a'?A.adds[+r.k.slice(1)].on:A.ch[+r.k.slice(1)].on;return`<label style="display:flex;gap:10px;align-items:flex-start;margin:0 0 8px;cursor:pointer"><input type="checkbox" data-row="${r.k}" ${on?'checked':''} style="width:22px;height:22px;margin-top:2px;flex:none"><div style="flex:1"><b style="color:${r.col}">${r.ic}</b> <b>${esc(r.t)}</b><div class="sm mut">${esc(r.why)}</div></div></label>`}).join('')}
+  <label style="display:flex;gap:10px;align-items:center;padding:10px;border:1px solid var(--line);border-radius:12px;cursor:pointer"><input type="checkbox" id="adjOk" ${ok?'checked':''} style="width:22px;height:22px;flex:none"><span><b>I’ve reviewed these changes and I’m okay with them.</b></span></label>
+  <div style="display:flex;gap:8px"><button class="ghost" data-close style="flex:1">Cancel</button><button class="pri" id="adjGo" style="flex:2" ${ok?'':'disabled'}>Apply changes</button></div>
+  <p class="sm mut" style="margin:0">You can undo all of it afterwards from the Plan check card.</p>`};
+ draw();
+ o.addEventListener('change',e=>{const k=e.target.dataset.row;if(k){(k[0]==='a'?A.adds[+k.slice(1)]:A.ch[+k.slice(1)]).on=e.target.checked;draw();return}if(e.target.id==='adjOk'){ok=e.target.checked;draw()}});
+ o.addEventListener('click',e=>{if(e.target.id!=='adjGo'||!ok)return;applyAdjust(A);o.remove()})}
+const d2txt=d=>d===today()?'today':pretty(d);
+function applyAdjust(A){const d=A.d,prev=JSON.parse(JSON.stringify(S.log[d]||[]));const Lg=S.log[d]||(S.log[d]=[]);S.del=S.del||{};let n=0;
+ for(const c of A.ch){if(!c.on)continue;const i=Lg.findIndex(e=>e.id===c.x.e.id);if(i<0)continue;S.del[c.x.e.id]=1;delete S.xp['log:'+c.x.e.id];Lg.splice(i,1);n++;
+  if(c.kind==='scale'&&c.to>0){const ne=mkEntry(c.x.f,c.to,c.x.meal,{ft:c.x.e.ft,grams:/ g$/.test(c.x.e.amt||'')});ne.t=c.x.e.t;Lg.push(ne)}}
+ for(const a of A.adds){if(!a.on)continue;Lg.push(mkEntry(a.f,a.m,a.meal,{grams:true}));n++}
+ Lg.sort((a,b)=>(a.t||0)-(b.t||0));S.adjUndo=S.adjUndo||{};S.adjUndo[d]={prev,at:Date.now(),n};evaluate(d);save();render();toast('Applied '+n+' change'+(n===1?'':'s'),()=>undoAdjust(d))}
+function undoAdjust(d){const U=(S.adjUndo||{})[d];if(!U)return;const Lg=S.log[d]||[];S.del=S.del||{};for(const e of Lg){S.del[e.id]=1;delete S.xp['log:'+e.id]}
+ S.log[d]=U.prev.map(e=>Object.assign({},e,{id:Date.now().toString(36)+Math.random().toString(36).slice(2,6)}));delete S.adjUndo[d];evaluate(d);save();render();toast('Your day is back to how it was')}
 function adviceCard(){if(cur<addDays(today(),-1))return'';const A=dayAdvice(cur);const nw=A.items.filter(x=>x.lv!=='ok').length;
  const ic={warn:['!','#e4572e'],tip:['→','#d99a1e'],ok:['✓','#1f9d62']};
- return`<div class="card coll ${shut('advice')}">${collh('advice',`<h3>Plan check <span class="sm mut">· ${nw?nw+' to adjust':'all good'}</span></h3><div class="sm mut">Eating enough, timing, fullness and macros for this day</div>`)}<div class="collb"><p class="sm" style="margin:6px 0 10px">${esc(A.head)}</p>${A.items.map(x=>`<div style="display:flex;gap:10px;margin:0 0 10px"><b style="color:${ic[x.lv][1]};min-width:14px;text-align:center">${ic[x.lv][0]}</b><div style="flex:1"><b>${esc(x.h)}</b><div class="sm mut">${esc(x.x)}</div></div></div>`).join('')}<p class="sm mut" style="margin:4px 0 0">Updates as you log. Advice only: your targets change through the weekly check-in.</p></div></div>`}
+ return`<div class="card coll ${shut('advice')}">${collh('advice',`<h3>Plan check <span class="sm mut">· ${nw?nw+' to adjust':'all good'}</span></h3><div class="sm mut">Eating enough, timing, fullness and macros for this day</div>`)}<div class="collb"><p class="sm" style="margin:6px 0 10px">${esc(A.head)}</p>${A.items.map(x=>`<div style="display:flex;gap:10px;margin:0 0 10px"><b style="color:${ic[x.lv][1]};min-width:14px;text-align:center">${ic[x.lv][0]}</b><div style="flex:1"><b>${esc(x.h)}</b><div class="sm mut">${esc(x.x)}</div></div></div>`).join('')}${cur>=today()?`<button class="pri" data-act="adjust" style="width:100%;margin-top:6px">Adjust my day for me</button><p class="sm mut" style="margin:6px 0 0">I’ll explain every change first. Nothing changes until you review it and confirm.</p>`:''}${(S.adjUndo||{})[cur]?`<button class="ghost" data-act="adjundo" style="width:100%;margin-top:8px">Undo my adjustments (${S.adjUndo[cur].n} change${S.adjUndo[cur].n===1?'':'s'})</button>`:''}<p class="sm mut" style="margin:8px 0 0">Updates as you log. Your targets only change through the weekly check-in.</p></div></div>`}
 function healthCard(T,t){if(cur!==today()&&!t.n)return'';const H=health(T,t),N=nextMeal(T,t);
  const top=H?`${collh('check',`<div class="hc"><div class="grade" style="background:${H.g[2]}">${H.g[0]}</div><div style="flex:1"><div class="sm mut">Day check · ${H.sc}/100</div><h3>${H.g[1]}</h3></div></div>`)}<ul class="hl collb">${H.good.map(x=>`<li><i style="color:#22c55e">✓</i>${esc(x)}</li>`).join('')}${H.fix.map(x=>`<li><i style="color:#ff9f1c">!</i>${esc(x)}</li>`).join('')}</ul>`:`<div class="hc"><div class="grade" style="background:var(--line);color:var(--mut)">?</div><div><div class="sm mut">Day check</div><h3>Log a meal to get your score</h3></div></div>`;
  const nm=N?`<div class="nm2"><div class="sm mut">Next meal idea · ${N.meal}</div>${N.items.map(it=>`<div style="display:flex;justify-content:space-between;gap:8px;margin-top:4px"><span>${r1(it.m)} × ${esc(it.f.name)} <span class="sm mut">(${esc(it.f.serv)})</span></span><span class="num">${r0(it.f.kcal*it.m)}</span></div>`).join('')}<div class="sm" style="margin-top:6px"><b class="num">${r0(N.items.reduce((a,i)=>a+i.f.kcal*i.m,0))} kcal</b> · P ${r0(N.items.reduce((a,i)=>a+i.f.p*i.m,0))} · C ${r0(N.items.reduce((a,i)=>a+i.f.c*i.m,0))} · F ${r0(N.items.reduce((a,i)=>a+i.f.f*i.m,0))}</div>${N.msg?`<p class="sm" style="margin:6px 0 0">${esc(N.msg)}</p>`:''}<p class="sm mut" style="margin:6px 0 0">Swap in whatever’s being served. Similar foods work the same way.</p><button class="ghost" data-act="lognext" style="width:100%;margin-top:8px">I ate this: log it to ${N.meal.toLowerCase()}</button></div>`:'';
@@ -1315,6 +1401,8 @@ app.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)re
  else if(a==='addto'){meal=b.dataset.meal;go('add')}
  else if(a==='scan'){scanStart()}
  else if(a==='lognext'){const N=nextMeal(targets(cur),totals(cur));if(!N)return;for(const it of N.items)addEntry(it.f,it.m,N.meal,cur);toast('Logged your '+N.meal.toLowerCase()+' plate · +'+N.items.length*10+' XP');render()}
+ else if(a==='adjust'){adjSheet()}
+ else if(a==='adjundo'){undoAdjust(cur)}
  else if(a==='segadd'){segSheet(null)}
  else if(a==='segedit'){segSheet(+b.dataset.i)}
  else if(a==='segdel'){const P=S.days[cur];if(!P||!P.cardio)return;const L=segsOf(P.cardio),i=+b.dataset.i,x=L[i];if(!x)return;L.splice(i,1);evaluate(cur);save();if(tab==='day')vDay();else render();toast('Removed '+segName(x),()=>{L.splice(i,0,x);save();if(tab==='day')vDay();else render()})}
