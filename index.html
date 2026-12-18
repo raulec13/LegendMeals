@@ -368,6 +368,7 @@ function vToday(){const T=targets(),t=totals(cur),pc=Math.min(100,t.kcal/T.kcal*
  ${dayStrip()}
  <div class="coach">${esc(coach(T,t,cur))}</div>
  ${healthCard(T,t)}
+ ${adviceCard()}
  ${cur===today()?(fuelSlots(cur)?nextUpCard():planMeals()):cur>today()?planMeals():''}${cur>=today()?wantsCard():''}
  <div class="card coll ${shut('chal')}">${collh('chal','<h3>Today’s challenges</h3>')}<div class="collb">${chs}</div></div>
  ${meals}
@@ -664,6 +665,61 @@ function planMeals(){const T=targets(cur),t=totals(cur),P=mealPlan(T,t);
  ${P.map(M=>`<div class="nm2"><div style="display:flex;justify-content:space-between;align-items:baseline"><b>${M.meal}</b><span class="num sm">${r0(M.tot.k)} kcal</span></div>${savedTag(M.saved,M.scale)}${M.items.map(it=>itemLine(it,M.meal==='Snack'?'Snack':M.meal,true)).join('')}
  <div class="sm mut" style="margin-top:6px">P ${r0(M.tot.p)} g · C ${r0(M.tot.c)} g · F ${r0(M.tot.f)} g</div><div class="grid2" style="margin-top:8px"><button class="ghost" data-act="mswap" data-m="${M.meal}" style="min-height:40px">Swap</button><button class="ghost" data-act="mlog" data-m="${M.meal}" style="min-height:40px">I ate this</button></div></div>`).join('')}
  </div><p class="sm mut collb" style="margin:8px 0 0">${isShip()?'Built from your favorite foods (Foods tab), with the crew mess healthy section filling any gaps. If you take the main-line chicken or fish instead, log the “main line” version: the oil adds roughly 70–90 kcal per serving.':'Built from your favorite foods (Foods tab), with everyday foods filling any gaps. Eating out? Check the restaurant picks at the top of Today.'}</p></div>`}
+/* ---------- Day plan check: looks at the planned day (training, cardio, meals logged or planned) and suggests changes for
+   eating enough, timing, fullness and macros. Advice only: it never changes your targets by itself. ---------- */
+const MEALT={Breakfast:-1,Lunch:750,Dinner:1110};
+function entMin(e,d,wake){if(e.ft!=null)return +e.ft;const mp=e.meal==='Breakfast'?wake+45:MEALT[e.meal];
+ if(d===today()&&e.t){const dt=new Date(e.t),m=dt.getHours()*60+dt.getMinutes();if(mp==null||Math.abs(m-mp)<=180)return m}return mp??null}
+function trainWin(P){if(!P||!P.times)return[];const T=P.times,c=cardioOf(P),W=[];const g=P.gym&&P.gym!=='rest'?toM(T.gym):null;if(g!=null)W.push({t:g,end:g+75,n:GYM[P.gym]});
+ const ct=(k,dur,n)=>{const t=toM(T[k]!==undefined?T[k]:T.cardio);if(t!=null)W.push({t,end:t+dur,n})};
+ if(c.light5k)ct('light5k',35,'5k');if(c.hard5k)ct('hard5k',30,'5k');if(+c.mins)ct('other',+c.mins,'cardio');if(segsMin(c))ct(+c.mins?'sess':'other',segsMin(c),segsLabel(c));
+ return W.sort((a,b)=>a.t-b.t)}
+function idea(list){const out=[];let k=0,p=0,c=0;for(const [n,m,lab] of list){const f=FN(n);if(!f)continue;out.push(lab);k+=f.kcal*m;p+=f.p*m;c+=f.c*m}return out.length?out.join(' + ')+' (about '+r0(k)+' kcal'+(p>=10?', '+r0(p)+' g protein':'')+(c>=10?', '+r0(c)+' g carbs':'')+')':''}
+function dayAdvice(d=cur){const P=planOf(d),T=targets(d),t=totals(d),L=S.log[d]||[],pr=S.profile,lb=pr.kg*2.20462,out=[];
+ const wake=toM(P&&P.times&&P.times.wake)??480,isToday=d===today(),future=d>today(),now=new Date().getHours()*60+new Date().getMinutes(),late=!isToday&&!future||isToday&&now>=1200;
+ const add=(lv,h,x)=>out.push({lv,h,x});
+ /* 1. enough food? */
+ const defc=r0((T.tdee||0)-T.kcal),wk=defc*7/3500,pct=wk/lb*100;
+ let head='';if(pr.goal==='cut'&&defc>0)head='Your '+T.kcal.toLocaleString()+' kcal target is about '+defc+' kcal under what you burn today, so you’re set to lose about '+r1(wk)+' lb a week ('+r1(pct)+'% of body weight). The deficit is already built in, so eat your full target. Going lower isn’t needed and costs muscle.';
+ else head='Target '+T.kcal.toLocaleString()+' kcal, protein '+T.p+' g, carbs '+T.c+' g, fat '+T.f+' g.';
+ if(pr.goal==='cut'&&pct>1.1)add('warn','This cut is on the steep side','Over 1% of body weight a week risks muscle and strength. Consider a slower cut speed in Me → Calories, or eat back more of your cardio.');
+ {let n=0,ik=0,tk=0;for(let i=1;i<=7;i++){const x=addDays(today(),-i),tt=totals(x);if(tt.n>=3){n++;ik+=tt.kcal;tk+=targets(x).kcal}}
+  if(n>=3){const gap=r0((tk-ik)/n);if(gap>200)add('warn','You’ve been under-eating','Over your last '+n+' logged days you averaged '+gap+' kcal a day under target, on top of the planned deficit. That costs muscle and makes binges more likely. Eat to your target. It’s already a cut.');else if(gap<-200)add('tip','A bit over target lately','You averaged '+(-gap)+' kcal a day over target on your last '+n+' logged days. Tighten up sauces, drinks and snacks first.');else add('ok','Eating to target','Your last '+n+' logged days averaged within '+Math.abs(gap)+' kcal of target. That’s exactly right.')}}
+ {const ci=checkin();if(ci&&ci.a&&ci.b&&ci.a.n>=2&&ci.b.n>=2&&pr.goal==='cut'){const ch=ci.a.lb-ci.b.lb,rate=-ch/lb*100;if(rate>1.25)add('warn','Losing fast','Your weekly average dropped '+r1(-ch)+' lb ('+r1(rate)+'%). Add about 150 kcal a day, mostly carbs around training.');else if(ch>-.2)add('tip','Scale is flat','Weekly average moved '+(ch>0?'+':'')+r1(ch)+' lb. Give it one more week before changing anything. Water and salt swing the scale.')}}
+ const rem=T.kcal-t.kcal;
+ if(late&&t.n&&rem>300)add('warn',r0(rem).toLocaleString()+' kcal still uneaten','Don’t go to bed this far under. Have a protein and carb snack: '+(idea([['Greek yogurt, nonfat',1,'Greek yogurt'],['Aldi · Berryhill pure honey',1,'1 tbsp honey'],['Aldi · Simply Nature rice cake',2,'2 rice cakes']])||'Greek yogurt with fruit')+'.');
+ /* 2. timing */
+ const W=trainWin(P),evs=L.map(e=>({e,m:entMin(e,d,wake)}));
+ if(P&&P.gym&&P.gym!=='rest'&&!W.length||P&&(segsMin(cardioOf(P))||cardioOf(P).light5k||cardioOf(P).hard5k)&&!W.length)add('tip','Set your training time','Add your gym or cardio time on the Day tab and I’ll time your carbs and protein around it.');
+ for(const w of W.slice(0,2)){const pre=evs.filter(x=>x.m!=null&&x.m>=w.t-180&&x.m<=w.t-10).reduce((a,x)=>a+x.e.c,0),post=evs.filter(x=>x.m!=null&&x.m>=w.end&&x.m<=w.end+150).reduce((a,x)=>a+x.e.p,0);
+  const before=isToday&&now>w.t,after=isToday&&now>w.end+150;
+  if(pre>=20)add('ok','Fuel before '+w.n,r0(pre)+' g carbs in the 3 hours before '+fmtT(w.t)+'.');
+  else if(before)add('tip','Next time: carbs before '+w.n,'Nothing with carbs was logged in the 3 hours before '+fmtT(w.t)+'. 20–40 g about an hour before helps strength and pumps, and it comes out of a meal, not on top.');
+  else if(!before)add('tip','Carbs before '+w.n+' at '+fmtT(w.t),'Have 20–40 g of fast carbs between '+fmtT(w.t-90)+' and '+fmtT(w.t-30)+': '+(idea([['Aldi · Simply Nature rice cake',3,'3 rice cakes'],['Aldi · Berryhill pure honey',1,'1 tbsp honey']])||'a banana')+'. Take it out of your next meal so your total stays the same.');
+  if(post>=30)add('ok','Recovery after '+w.n,r0(post)+' g protein within 2½ hours after.');
+  else if(after)add('tip','Recovery meal after '+w.n,'Only '+r0(post)+' g protein logged in the 2½ hours after '+fmtT(w.end)+'. If you haven’t eaten since, have 30–40 g protein with carbs now.');
+  else add('tip','Protein after '+w.n,'Within 2 hours after '+fmtT(w.end)+', get 30–40 g protein plus carbs, like '+(idea([['Chicken breast, grilled',1,'4 oz chicken'],['White rice',1,'160 g rice']])||'chicken and rice')+'.')}
+ if(P&&P.gym==='rest'&&!W.length&&P.shows!==null)add('ok','Rest day timing','No pre-workout carbs needed. Put carbs where you’re hungriest, and keep protein in every meal.');
+ /* 3. protein spread */
+ const byM={};for(const e of L)if(e.meal!=='Snack')byM[e.meal]=(byM[e.meal]||0)+e.p;
+ const lowM=Object.entries(byM).filter(([m,p])=>p<25);
+ if(lowM.length)add('tip','Protein spread',lowM.map(([m,p])=>m+' has '+r0(p)+' g').join(', ')+'. Aim for 25–40 g at each meal for fullness and muscle. Easy adds: '+(idea([['Egg whites',5,'5 egg whites']])||'egg whites')+' or '+(idea([['Greek yogurt, nonfat',1,'a Greek yogurt']])||'Greek yogurt')+'.');
+ else if(Object.keys(byM).length>=2)add('ok','Protein spread','Every meal so far has 25 g or more.');
+ if(t.p>T.p+30&&T.c-t.c>40)add('tip','Protein is well over','You’re '+r0(t.p-T.p)+' g over protein with carbs still low. Next time, swap some of that protein for carbs around training.');
+ /* 4. fullness */
+ const vol=t.v+t.fr,prog=future||!isToday||now>=900;
+ if(t.n&&vol<3&&prog)add('tip','Add volume for fullness','Only '+r1(vol)+' servings of veg and fruit. High-volume, low-calorie foods keep you full on a cut: '+(idea([['Aldi · Simply Nature organic sea salt popcorn',3,'3 cups popcorn']])||'popcorn')+', a cup of berries, or a big bowl of veg with dinner.');
+ const liq=L.filter(e=>LIQ.test(e.name)&&e.kcal>=60&&e.p/(e.kcal||1)*4<.4).reduce((a,e)=>a+e.kcal,0);if(liq>150)add('tip','Drinking your calories',r0(liq)+' kcal from drinks today. Those don’t fill you up. Swap for zero-calorie drinks and eat the calories instead.');
+ const D=dayStats(d);if(t.kcal&&D.tk/t.kcal>.15)add('tip','Treats are a big share',r0(D.tk/t.kcal*100)+'% of today’s calories. Fine now and then, but they leave less room for food that fills you.');
+ if(isToday&&now>=600&&now<=1260){const tm=evs.map(x=>x.m).filter(m=>m!=null&&m<=now).sort((a,b)=>a-b),last=tm.length?tm[tm.length-1]:wake;if(now-last>300)add('tip','Long gap since you ate','It’s been '+r1((now-last)/60)+' hours. A small protein snack now beats a huge dinner later.')}
+ if(isToday&&now>=960&&now<1200&&rem>0&&rem<350&&!byM.Dinner)add('tip','Save room for dinner','Only '+r0(rem)+' kcal left and dinner is still to come. Keep any snack small and protein-based.');
+ /* 5. macros to finish */
+ if(t.n&&rem>200){const rp=Math.max(0,T.p-t.p),rc=Math.max(0,T.c-t.c),rf=Math.max(0,T.f-t.f);const tips=[];if(rp>40)tips.push('lean protein first');if(rc>60)tips.push('a real carb portion');if(rf<8)tips.push('keep added fat low');else if(rf>T.f*.5&&late)tips.push('add some fat (eggs, cheese or peanut butter)');
+  add('tip','To finish the day','Left: '+r0(rp)+' g protein, '+r0(rc)+' g carbs, '+r0(rf)+' g fat'+(tips.length?'. Build the rest around '+tips.join(', ')+'.':'.'))}
+ const ord={warn:0,tip:1,ok:2};out.sort((a,b)=>ord[a.lv]-ord[b.lv]);return{head,items:out.slice(0,7)}}
+function adviceCard(){if(cur<addDays(today(),-1))return'';const A=dayAdvice(cur);const nw=A.items.filter(x=>x.lv!=='ok').length;
+ const ic={warn:['!','#e4572e'],tip:['→','#d99a1e'],ok:['✓','#1f9d62']};
+ return`<div class="card coll ${shut('advice')}">${collh('advice',`<h3>Plan check <span class="sm mut">· ${nw?nw+' to adjust':'all good'}</span></h3><div class="sm mut">Eating enough, timing, fullness and macros for this day</div>`)}<div class="collb"><p class="sm" style="margin:6px 0 10px">${esc(A.head)}</p>${A.items.map(x=>`<div style="display:flex;gap:10px;margin:0 0 10px"><b style="color:${ic[x.lv][1]};min-width:14px;text-align:center">${ic[x.lv][0]}</b><div style="flex:1"><b>${esc(x.h)}</b><div class="sm mut">${esc(x.x)}</div></div></div>`).join('')}<p class="sm mut" style="margin:4px 0 0">Updates as you log. Advice only: your targets change through the weekly check-in.</p></div></div>`}
 function healthCard(T,t){if(cur!==today()&&!t.n)return'';const H=health(T,t),N=nextMeal(T,t);
  const top=H?`${collh('check',`<div class="hc"><div class="grade" style="background:${H.g[2]}">${H.g[0]}</div><div style="flex:1"><div class="sm mut">Day check · ${H.sc}/100</div><h3>${H.g[1]}</h3></div></div>`)}<ul class="hl collb">${H.good.map(x=>`<li><i style="color:#22c55e">✓</i>${esc(x)}</li>`).join('')}${H.fix.map(x=>`<li><i style="color:#ff9f1c">!</i>${esc(x)}</li>`).join('')}</ul>`:`<div class="hc"><div class="grade" style="background:var(--line);color:var(--mut)">?</div><div><div class="sm mut">Day check</div><h3>Log a meal to get your score</h3></div></div>`;
  const nm=N?`<div class="nm2"><div class="sm mut">Next meal idea · ${N.meal}</div>${N.items.map(it=>`<div style="display:flex;justify-content:space-between;gap:8px;margin-top:4px"><span>${r1(it.m)} × ${esc(it.f.name)} <span class="sm mut">(${esc(it.f.serv)})</span></span><span class="num">${r0(it.f.kcal*it.m)}</span></div>`).join('')}<div class="sm" style="margin-top:6px"><b class="num">${r0(N.items.reduce((a,i)=>a+i.f.kcal*i.m,0))} kcal</b> · P ${r0(N.items.reduce((a,i)=>a+i.f.p*i.m,0))} · C ${r0(N.items.reduce((a,i)=>a+i.f.c*i.m,0))} · F ${r0(N.items.reduce((a,i)=>a+i.f.f*i.m,0))}</div>${N.msg?`<p class="sm" style="margin:6px 0 0">${esc(N.msg)}</p>`:''}<p class="sm mut" style="margin:6px 0 0">Swap in whatever’s being served. Similar foods work the same way.</p><button class="ghost" data-act="lognext" style="width:100%;margin-top:8px">I ate this: log it to ${N.meal.toLowerCase()}</button></div>`:'';
