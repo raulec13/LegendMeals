@@ -163,7 +163,7 @@ const DEF={profile:{name:'',avatar:'',sex:'m',age:28,unit:'imperial',kg:65.6,cm:
 let S=Object.assign(JSON.parse(JSON.stringify(DEF)),load()||{});
 S.profile=Object.assign({},DEF.profile,S.profile);S.stats=Object.assign({},DEF.stats,S.stats);S.burn=Object.assign({},DEF.burn,S.burn);S.days=S.days||{};S.del=S.del||{};if(!S.favPool){S.favPool={};const P=S.pool||{},M={bp:['Breakfast'],bc:['Breakfast'],mp:['Lunch','Dinner'],mc:['Lunch','Dinner'],v:['Lunch','Dinner'],x:['Lunch','Dinner'],f:['Breakfast','Snack'],s:['Snack']};for(const g in P)for(const id of P[g]||[])S.favPool[id]=[...new Set([...(S.favPool[id]||[]),...(M[g]||[])])];}if(S.profile.override&&S.profile.override.on){S.profile.kmode='manual';S.profile.kman=+S.profile.override.kcal;S.profile.override.on=false}
 
-if(!S.profile.fg50){S.profile.fg50=1;S.profile.fgr=50}if(!S.profile.cr05){S.profile.cr05=1;S.profile.crate=.005}if(S.profile.fgr&&!S.profile.fgrGoal)S.profile.fgrGoal='cut';
+if(!S.profile.fg50){S.profile.fg50=1;S.profile.fgr=50}if(!S.profile.cr05){S.profile.cr05=1;S.profile.crate=.005}if(!S.profile.h66){S.profile.h66=1;S.profile.cm=167.64}if(S.profile.fgr&&!S.profile.fgrGoal)S.profile.fgrGoal='cut';
 const ds=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const today=()=>ds(new Date());
 const addDays=(s,n)=>{const [y,m,d]=s.split('-').map(Number);return ds(new Date(y,m-1,d+n))};
