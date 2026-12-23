@@ -379,7 +379,7 @@ const BADGES=[['first','First log','Log your first food',s=>s.meals>=1],['s3','T
 ['w4','Weigh-in regular','Log your weight 4 times',s=>s.w>=4],['lib','Food scout','Add 5 foods of your own',s=>s.lib>=5],['l10','Committed','Reach level 10',s=>s.lvl>=10],['l21','Elite','Reach level 21',s=>s.lvl>=21],['fav','Go-to meals','Star 3 favourite foods',s=>(S.fav||[]).length>=3]];
 
 /* state of UI */
-const EMBED=(()=>{try{return window.parent!==window}catch(e){return true}})();const TABS=['today','day','add','lib','me','train'];
+const EMBED=(()=>{try{return window.parent!==window&&/\/foods\//.test(location.pathname)}catch(e){return true}})();const TABS=['today','day','add','lib','me','train'];
 let tab=S.setup?(TABS.includes(location.hash.slice(1))?location.hash.slice(1):'today'):'plan',cur=today(),cat='all',q='',openFood=null,qty=1;
 const mealNow=()=>{const h=new Date().getHours();return h<10?'Breakfast':h<15?'Lunch':h<21?'Dinner':'Snack'};let meal=mealNow();
 const MEALS=['Breakfast','Lunch','Pre-workout','Post-workout','Dinner','Snack'];
