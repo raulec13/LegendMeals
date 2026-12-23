@@ -54,6 +54,7 @@ main{max-width:760px;margin:auto;padding:16px max(16px,env(safe-area-inset-left)
 .tabs{position:fixed;bottom:0;left:0;right:0;z-index:5;background:var(--card);border-top:2px solid var(--line);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:end;padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
 .tabs button{background:none;box-shadow:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;font-weight:600;color:var(--mut);padding:6px 2px;border-radius:10px}
 .tabs button svg{width:24px;height:24px}.tabs button[aria-current=page]{color:var(--acc)}.tabs .fab{width:68px;height:68px;margin:-30px auto 0;border-radius:50%;background:var(--acc);color:#fff;box-shadow:0 5px 0 #c7306a,0 8px 20px #ff4f8b55;justify-content:center;font-size:0}.tabs .fab svg{width:34px;height:34px}.tabs .fab[aria-current=page]{color:#fff;background:var(--sea);box-shadow:0 5px 0 #2448b8}
+@media(min-width:1100px){body.dk main{max-width:900px}body.dk-today main{max-width:1240px}body.dk-today #app>.stackv{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:16px;align-items:start}body.dk-today #app>.stackv>.week{grid-column:1/-1}body.dk .tabs{max-width:900px}body.dk-today header>*{max-width:1240px}}
 @media(min-width:900px){.tabs{max-width:760px;margin:0 auto 12px;border:1px solid var(--line);border-radius:18px;box-shadow:0 8px 30px #0002}}
 </style>
 <main id="app"><p class="mut">Loading…</p></main>
@@ -1062,7 +1063,7 @@ async function sendSync(){S.lastSync=Date.now();save();const txt='LF1:'+JSON.str
 /* ---- Google Drive sync ---- */
 const DEFAULT_CID='958094804886-stilfqcp9ookm9237t412rnh09fnsdm3.apps.googleusercontent.com';
 const DRIVE_OK=/github\.io$/.test(location.hostname)||/^localhost$|^127\./.test(location.hostname);
-const DMETA='lf-drive',FNAME='Legend Foods sync.json',SCOPE='https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/drive.readonly',HUBF='Legend Foods hub sync.json';
+const DMETA='lf-drive',FNAME='Legend Foods sync.json',SCOPE='https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/drive.readonly',HUBF='Legend Foods hub sync.json',DESKF='Legend Foods desktop sync.json';
 const forCloud=()=>{const c=JSON.parse(JSON.stringify(S));if(c.profile)c.profile.avatar='';return JSON.stringify(c)};
 function meta(){let m={};try{m=JSON.parse(localStorage.getItem(DMETA))||{}}catch(e){}if(!m.cid&&DEFAULT_CID)m.cid=DEFAULT_CID;if(m.auto===undefined)m.auto=true;return m}
 function setMeta(x){try{localStorage.setItem(DMETA,JSON.stringify(Object.assign(meta(),x)))}catch(e){}}
@@ -1090,6 +1091,8 @@ async function driveSync(loud){if(syncing)return;if(!DRIVE_OK||!meta().on)return
   if(txt&&txt.trim()){const before=JSON.stringify(S.log).length;mergeIn(JSON.parse(txt.replace(/^LF1:/,'')));changed=JSON.stringify(S.log).length!==before}
   try{const q=encodeURIComponent(`name='${HUBF}' and trashed=false`);const r=await (await gfetch('https://www.googleapis.com/drive/v3/files?spaces=drive&orderBy=modifiedTime%20desc&pageSize=1&fields=files(id,modifiedTime)&q='+q)).json();const h=r.files&&r.files[0];
    if(h&&Date.parse(h.modifiedTime)>(meta().hubSeen||0)){const ht=await (await gfetch(`https://www.googleapis.com/drive/v3/files/${h.id}?alt=media`)).text();const before=JSON.stringify(S.log).length;mergeIn(JSON.parse(ht));if(JSON.stringify(S.log).length!==before)changed=1;setMeta({hubSeen:Date.parse(h.modifiedTime)})}}catch(e){if(e.message==='auth')throw e}
+  try{const q=encodeURIComponent(`name='${DESKF}' and trashed=false`);const r=await (await gfetch('https://www.googleapis.com/drive/v3/files?spaces=drive&orderBy=modifiedTime%20desc&pageSize=1&fields=files(id,modifiedTime)&q='+q)).json();const h=r.files&&r.files[0];
+   if(h&&Date.parse(h.modifiedTime)>(meta().deskSeen||0)){const ht=await (await gfetch(`https://www.googleapis.com/drive/v3/files/${h.id}?alt=media`)).text();const before=JSON.stringify(S.log).length;mergeIn(JSON.parse(ht));if(JSON.stringify(S.log).length!==before)changed=1;setMeta({deskSeen:Date.parse(h.modifiedTime)})}}catch(e){if(e.message==='auth')throw e}
   /* ATLAS weigh-ins (RecFit HQ writes them to Drive): the daily weight he logs there is the one to track */
   try{const q=encodeURIComponent("name='ATLAS weigh-ins.json' and trashed=false");const r=await (await gfetch('https://www.googleapis.com/drive/v3/files?spaces=drive&orderBy=modifiedTime%20desc&pageSize=1&fields=files(id,modifiedTime)&q='+q)).json();const h=r.files&&r.files[0];
    if(h&&Date.parse(h.modifiedTime)>(meta().atlasSeen||0)){const j=JSON.parse(await (await gfetch(`https://www.googleapis.com/drive/v3/files/${h.id}?alt=media`)).text());const base=(S.profile.baseline&&S.profile.baseline.d)||'2026-12-13';
@@ -1536,9 +1539,9 @@ const cdStateKey=()=>{const c=JSON.parse(JSON.stringify(S));c.updated=0;c.lastSy
 async function claudeDrive(){if(!inClaude()||EMBED||cdBusy||!navigator.onLine)return;cdBusy=true;
  try{if(!cdMcp)cdMcp=await window.claude.use('mcp');if(!cdMcp){cdBusy=false;return}
   const r=await cdCall('search_files',{query:"title = 'Legend Foods sync.json' and trashed = false",excludeContentSnippets:true,pageSize:3,orderBy:'modifiedTime desc'});const f=(r&&r.files||[])[0],mt=f?Date.parse(f.modifiedTime):0;
-  if(f&&mt>cdSeen){const c=await cdCall('read_file_content',{fileId:f.id});const st=JSON.parse(String(c&&c.fileContent||'').replace(/^LF1:/,''));if(st&&st.log&&st.profile){mergeIn(st);render()}cdSeen=mt;cdKeep()}
-  const k=cdStateKey();if(k!==cdKey){const old=await cdCall('search_files',{query:"title = 'Legend Foods hub sync.json' and trashed = false",excludeContentSnippets:true,pageSize:10});
-   const c=JSON.parse(JSON.stringify(S));if(c.profile)c.profile.avatar='';await cdCall('create_file',{title:'Legend Foods hub sync.json',textContent:JSON.stringify(c),contentMimeType:'application/json',disableConversionToGoogleType:true});cdKey=k;cdKeep();
+  if(f&&mt>cdSeen){const c=await cdCall('read_file_content',{fileId:f.id});const raw=String(c&&c.fileContent||'').replace(/^LF1:/,'');let st;try{st=JSON.parse(raw)}catch(x){st=JSON.parse(raw.replace(/\\([\[\]_*#`~>+\-.!|(){}])/g,'$1'))}if(st&&st.log&&st.profile){mergeIn(st);render()}cdSeen=mt;cdKeep()}
+  const k=cdStateKey();if(k!==cdKey){const old=await cdCall('search_files',{query:"title = 'Legend Foods desktop sync.json' and trashed = false",excludeContentSnippets:true,pageSize:10});
+   const c=JSON.parse(JSON.stringify(S));if(c.profile)c.profile.avatar='';await cdCall('create_file',{title:'Legend Foods desktop sync.json',textContent:JSON.stringify(c),contentMimeType:'application/json',disableConversionToGoogleType:true});cdKey=k;cdKeep();
    for(const o of (old&&old.files)||[])cdCall('trash_file',{fileId:o.id}).catch(()=>{})}
  }catch(e){}cdBusy=false}
 if(inClaude()&&!EMBED){setTimeout(claudeDrive,3000);setInterval(()=>{if(document.visibilityState==='visible')claudeDrive()},180000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')claudeDrive()})}
@@ -1562,7 +1565,14 @@ function wantsCard(){const L=wantsActive();return`<div class="card coll ${shut('
  <button class="ghost sm" data-act="wantadd" style="min-height:38px;padding:4px 12px;margin-top:6px">+ Add a want</button>
  <p class="sm mut" style="margin:8px 0 0">Your meal plans already draw on the foods you log most. Wants get a bit more weight on top. They show up more often, but they’re never forced.</p></div></div>`}
 
-function render(){syncMeals();header();({today:vToday,day:vDay,add:vAdd,lib:vLib,plan:vPlan,me:vMe,train:vTrain})[tab]();}
+function render(){syncMeals();header();({today:vToday,day:vDay,add:vAdd,lib:vLib,plan:vPlan,me:vMe,train:vTrain})[tab]();dkLayout()}
+/* Desktop: on a wide screen Today splits into two columns: numbers and coaching on the left, meals on the right */
+const DKQ=matchMedia('(min-width:1100px)');
+function dkLayout(){document.body.classList.toggle('dk',DKQ.matches);document.body.classList.toggle('dk-today',DKQ.matches&&tab==='today');if(!DKQ.matches||tab!=='today')return;
+ const st=$('#app>.stackv');if(!st||st.querySelector(':scope>.dkL'))return;const kids=[...st.children],fm=kids.findIndex(e=>e.classList.contains('meal'));if(fm<0)return;
+ const L=document.createElement('div'),R=document.createElement('div');L.className='dkL stackv';R.className='dkR stackv';
+ kids.forEach((e,i)=>{if(e.classList.contains('week'))return;(i>=fm&&!e.classList.contains('sos')?R:L).appendChild(e)});st.appendChild(L);st.appendChild(R)}
+DKQ.addEventListener&&DKQ.addEventListener('change',()=>{if(S.setup)go(tab)});
 function go(t){tab=t;openFood=null;$('#app').innerHTML='';render();scrollTo(0,0)}
 /* RecFit HQ bridge: when Legend Foods runs inside the hub, the hub keeps a synced copy of this data */
 var hubT=null;
